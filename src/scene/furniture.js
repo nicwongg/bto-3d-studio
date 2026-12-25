@@ -1094,15 +1094,27 @@ export function addInductionHob(sb, x0, z0, x1, z1, yTop = 0.88) {
 // HIS & HERS INDIVIDUAL WFH ROOM FURNITURE (Interactive Electronic Standing Desks!)
 // =========================================================================
 
-// Iconic Herman Miller Aeron Ergonomic Chair (Graphite Pellicle Mesh + PostureFit SL + Arched Frame)
-export function addHermanMillerAeron(sb, cx, cz, faceDir = 'S', seatId = 'seat_wfh_his') {
+// Iconic Herman Miller Aeron Ergonomic Chair (Graphite or Mineral Pellicle Mesh + PostureFit SL + Arched Frame)
+export function addHermanMillerAeron(sb, cx, cz, faceDir = 'S', seatId = 'seat_wfh_his', opts = {}) {
   const dir = faceDir === 'S' ? 1 : -1;
+  const isMineral = opts.finish === 'mineral';
+  const label = opts.label || 'Herman Miller Aeron';
+  const note = opts.note || 'His Dual-27" + MacBook Pro View';
   sb.contactAO(cx - 0.28, cz - 0.28, cx + 0.28, cz + 0.28, 0.05);
 
-  const graphiteFrame = { col: 0x2a2d32, rough: 0.34, metal: 0.62 };
-  const castAlum = { col: 0x3b3f46, rough: 0.28, metal: 0.78 };
-  const pellicleMesh = { col: 0x1e2024, tex: 'linen', rough: 0.88, opacity: 0.90 };
-  const armPadMat = { col: 0x222428, rough: 0.68 };
+  const graphiteFrame = isMineral
+    ? { col: 0xd6d3de, rough: 0.34, metal: 0.42 }
+    : { col: 0x2a2d32, rough: 0.34, metal: 0.62 };
+  const castAlum = isMineral
+    ? { col: 0xc9ccd4, rough: 0.24, metal: 0.82 }
+    : { col: 0x3b3f46, rough: 0.28, metal: 0.78 };
+  const pellicleMesh = isMineral
+    ? { col: 0xb7b2c4, tex: 'linen', rough: 0.86, opacity: 0.92 }
+    : { col: 0x1e2024, tex: 'linen', rough: 0.88, opacity: 0.90 };
+  const armPadMat = isMineral
+    ? { col: 0xc9c4d4, rough: 0.62 }
+    : { col: 0x222428, rough: 0.68 };
+  const casterCol = isMineral ? 0x62606b : 0x151618;
 
   // 1. 5-Star Cast Aluminum Base + Twin-Wheel Casters
   for (let i = 0; i < 5; i++) {
@@ -1110,13 +1122,13 @@ export function addHermanMillerAeron(sb, cx, cz, faceDir = 'S', seatId = 'seat_w
     const ex = cx + Math.cos(a) * 0.30;
     const ez = cz + Math.sin(a) * 0.30;
     sb.tube([[cx, 0.11, cz], [cx + Math.cos(a) * 0.16, 0.088, cz + Math.sin(a) * 0.16], [ex, 0.062, ez]], 0.015, 10, 8, castAlum);
-    sb.cylinder(ex, 0.0, ez, 0.054, 0.025, 0.025, 12, { col: 0x151618, rough: 0.50 });
+    sb.cylinder(ex, 0.0, ez, 0.054, 0.025, 0.025, 12, { col: casterCol, rough: 0.50 });
   }
   // Pneumatic cylinder + iconic under-seat tilt mechanism box
-  sb.cylinder(cx, 0.09, cz, 0.41, 0.024, 0.024, 14, { col: 0x222428, rough: 0.28, metal: 0.85 });
+  sb.cylinder(cx, 0.09, cz, 0.41, 0.024, 0.024, 14, { col: isMineral ? 0xb4b7c0 : 0x222428, rough: 0.28, metal: 0.85 });
   const tiltBox = sb.pillBox(cx - 0.11, 0.36, cz - 0.12, cx + 0.11, 0.435, cz + 0.10, { ...graphiteFrame, r: 0.022, bevTop: 0.008 });
 
-  // 2. Contoured Graphite Seat Frame Rim + Translucent Pellicle Mesh Pan
+  // 2. Contoured Aeron Seat Frame Rim + Translucent Pellicle Mesh Pan
   const seatRim = sb.pillBox(cx - 0.265, 0.435, cz - 0.235, cx + 0.265, 0.482, cz + 0.245, {
     ...graphiteFrame, r: 0.10, bevTop: 0.018,
   });
@@ -1156,7 +1168,7 @@ export function addHermanMillerAeron(sb, cx, cz, faceDir = 'S', seatId = 'seat_w
   const padL = sb.pillBox(cx - 0.14, 0.62, bz - dir * 0.064 - 0.014, cx - 0.025, 0.75, bz - dir * 0.064 + 0.014, { ...graphiteFrame, r: 0.025, bevTop: 0.008 });
   const padR = sb.pillBox(cx + 0.025, 0.62, bz - dir * 0.064 - 0.014, cx + 0.14, 0.75, bz - dir * 0.064 + 0.014, { ...graphiteFrame, r: 0.025, bevTop: 0.008 });
 
-  // 5. Adjustable T-Armrests with Contoured Graphite Arm Pads
+  // 5. Adjustable T-Armrests with Contoured Arm Pads
   const hitMeshes = [tiltBox, seatRim, seatMesh, backArch, backBaseBar, backMesh, spineCenter, spineL, spineR, padL, padR];
   for (const side of [-1, 1]) {
     const ax = cx + side * 0.29;
@@ -1169,8 +1181,8 @@ export function addHermanMillerAeron(sb, cx, cz, faceDir = 'S', seatId = 'seat_w
   if (seatId) {
     sb.registerSeat({
       id: seatId,
-      label: 'Herman Miller Aeron',
-      note: 'His Dual-27" + MacBook Pro View',
+      label,
+      note,
       localPos: [cx, cz],
       seatHeight: 1.12,
       yaw: faceDir === 'S' ? Math.PI : 0.0,
@@ -1524,12 +1536,12 @@ export function addHerStandingDesk(sb, cx, cz, faceDir = 'N', pal) {
   monBezel.position.set(0, 0, -0.010);
 
   const mon32Mat = sb.getMaterial({
-    col: 0x62818c,
+    col: 0x6f6794,
     rough: 0.10,
     metal: 0.08,
     clearcoat: 0.88,
     emis: 0.85,
-    emisCol: 0x82aeb8,
+    emisCol: 0x978cc2,
     unique: true,
   });
   const mon32Screen = sb.addMesh(new THREE.BoxGeometry(monW - 0.022, monH - 0.024, 0.003), mon32Mat, { parent: mGrp, castShadow: false });
@@ -1541,16 +1553,16 @@ export function addHerStandingDesk(sb, cx, cz, faceDir = 'N', pal) {
     width: 0.305,
     depth: 0.215,
     bodyCol: 0xdedad0, // Starlight / Silver aluminum
-    screenCol: 0x6b8a94,
-    screenEmis: 0x89b4be,
+    screenCol: 0x7b72a0,
+    screenEmis: 0xa195cc,
     yawOffset: -0.24,
     screenTargets,
   });
 
-  // Minimal Cream Desk Pad, Slim White Keyboard & Mouse, Ceramic Matcha Mug & Petite Brass Desk Lamp
+  // Soft Lilac Wool-Felt Desk Pad, Slim White Keyboard & Mouse, Glazed Lavender Mug & Petite Brass Desk Lamp
   deskHits.push(
     sb.pillBox(monX - 0.36, deskY, frontZ + dir * 0.06, monX + 0.36, deskY + 0.004, frontZ + dir * 0.36, {
-      col: 0xede6da, tex: 'linen', r: 0.016, bevTop: 0.002, rough: 0.88, parent: topGroup, castShadow: false,
+      col: 0xd9cee5, tex: 'linen', r: 0.016, bevTop: 0.002, rough: 0.88, parent: topGroup, castShadow: false,
     }),
     sb.pillBox(monX - 0.17, deskY + 0.004, frontZ + dir * 0.14, monX + 0.11, deskY + 0.016, frontZ + dir * 0.25, {
       col: 0xf7f7f5, r: 0.008, bevTop: 0.003, rough: 0.32, parent: topGroup, castShadow: false,
@@ -1559,7 +1571,7 @@ export function addHerStandingDesk(sb, cx, cz, faceDir = 'N', pal) {
       col: 0xf7f7f5, r: 0.024, bevTop: 0.010, rough: 0.24, clearcoat: 0.60, parent: topGroup, castShadow: false,
     }),
     sb.cylinder(cx + 0.58, deskY, frontZ + dir * 0.20, deskY + 0.082, 0.034, 0.037, 16, {
-      col: pal.pop2, rough: 0.32, clearcoat: 0.45, parent: topGroup, castShadow: false,
+      col: 0xb196cc, rough: 0.30, clearcoat: 0.45, parent: topGroup, castShadow: false,
     }),
   );
   // Petite warm brass minimalist dome lamp on far back-right corner
@@ -1589,9 +1601,9 @@ export function addHerStandingDesk(sb, cx, cz, faceDir = 'N', pal) {
     label: 'Her 32" Monitor + MacBook Air',
     targets: screenTargets,
     on: true,
-    onColor: 0x62818c,
+    onColor: 0x736b98,
     offColor: 0x101216,
-    onEmissive: 0x82aeb8,
+    onEmissive: 0x998ec4,
     onIntensity: 0.85,
   }, [monChassis, monBezel, mon32Screen, mba.screenMesh, mba.lidShell]);
 }

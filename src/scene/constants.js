@@ -63,8 +63,8 @@ export function createInitialState() {
 
 export const PRESETS = {
   flex_3br: {
-    name: 'His & Hers WFH',
-    note: 'Zero hacking: solid-walled His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, side PC & Herman Miller Aeron) + Her WFH (standing desk, 32" monitor & MacBook Air), L + Peninsula kitchen, and Coffee/Matcha Dry Bar.',
+    name: 'Standard',
+    note: 'Zero hacking: solid-walled His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, inner-corner PC & Aeron) + Her lilac-accented WFH (standing desk, 32" monitor, MacBook Air & Mineral Aeron), L + Peninsula kitchen, and Coffee/Matcha Dry Bar.',
     bed2Wall: 'solid',
     kitchenMode: 'island',
     brewMode: 'drybar',
@@ -83,8 +83,8 @@ export const PRESETS = {
     isBare: false,
   },
   galley_wfh: {
-    name: 'Parallel Galley WFH',
-    note: 'Zero hacking: individual solid-walled His & Hers WFH rooms paired with a walkable Parallel Galley kitchen (freestanding SW fridge + full-height induction spine) and Bath-2-plumbed Coffee/Matcha Dry Bar.',
+    name: 'Parallel Galley',
+    note: 'Zero hacking: standard solid-walled rooms paired with a walkable Parallel Galley kitchen (freestanding SW fridge + full-height induction spine) and Bath-2-plumbed Coffee/Matcha Dry Bar.',
     bed2Wall: 'solid',
     kitchenMode: 'galley',
     brewMode: 'drybar',
@@ -233,20 +233,21 @@ export const PALETTES = {
   },
 };
 
-// Orbit camera presets (target + spherical yaw/pitch/distance matching our verified framing!)
+// Orbit camera presets (target + spherical yaw/pitch/distance + interior wide-angle FOV!)
 export const CAM_PRESETS = {
-  dollhouse: { yaw: 0.62, pitch: 0.78, dist: 16.6, tx: 0.1, ty: 0.35, tz: 0.2 },
-  top:       { yaw: 0.001, pitch: 1.54, dist: 21.5, tx: 0.0, ty: 0.0, tz: 0.0 },
-  living:    { yaw: -2.42, pitch: 0.14, dist: 3.85, tx: 1.88, ty: 1.38, tz: 5.10 },
-  kitchen:   { yaw: 0.92, pitch: 0.48, dist: 5.3, tx: -2.55, ty: 0.80, tz: 1.48 },
-  brew:      { yaw: 0.28, pitch: 0.28, dist: 3.80, tx: -0.92, ty: 1.22, tz: 0.08 },
-  brew_pen:  { yaw: 1.05, pitch: 0.44, dist: 3.65, tx: -1.55, ty: 0.72, tz: 2.35 },
-  brew_liv:  { yaw: 1.95, pitch: 0.36, dist: 2.85, tx: 0.55, ty: 0.76, tz: 5.45 },
-  bathyard:  { yaw: 2.42, pitch: 0.84, dist: 6.8, tx: -1.90, ty: 0.55, tz: -1.85 },
-  his_wfh:   { yaw: 2.66, pitch: 0.48, dist: 3.95, tx: 2.62, ty: 0.72, tz: 1.92 },
-  her_wfh:   { yaw: -0.66, pitch: 0.48, dist: 3.85, tx: 3.05, ty: 0.78, tz: -2.30 },
-  study:     { yaw: 2.66, pitch: 0.48, dist: 3.95, tx: 2.62, ty: 0.72, tz: 1.92 },
-  master:    { yaw: -0.82, pitch: 0.40, dist: 2.45, tx: 2.65, ty: 0.82, tz: -4.85 },
+  dollhouse: { yaw: 0.62, pitch: 0.78, dist: 16.6, tx: 0.1, ty: 0.35, tz: 0.2, fov: 42 },
+  top:       { yaw: 0.001, pitch: 1.54, dist: 21.5, tx: 0.0, ty: 0.0, tz: 0.0, fov: 42 },
+  living:    { yaw: -2.42, pitch: 0.14, dist: 3.85, tx: 1.88, ty: 1.38, tz: 5.10, fov: 46 },
+  kitchen:   { yaw: 0.92, pitch: 0.48, dist: 5.3, tx: -2.55, ty: 0.80, tz: 1.48, fov: 44 },
+  brew:      { yaw: 0.28, pitch: 0.28, dist: 3.80, tx: -0.92, ty: 1.22, tz: 0.08, fov: 44 },
+  brew_pen:  { yaw: 1.05, pitch: 0.44, dist: 3.65, tx: -1.55, ty: 0.72, tz: 2.35, fov: 44 },
+  brew_liv:  { yaw: 1.95, pitch: 0.36, dist: 2.85, tx: 0.55, ty: 0.76, tz: 5.45, fov: 46 },
+  bathyard:  { yaw: 2.42, pitch: 0.84, dist: 6.8, tx: -1.90, ty: 0.55, tz: -1.85, fov: 42 },
+  // Strictly inside each room with 56-58 deg architectural interior lens -> unobstructed in BOTH Full 2.6m & Cutaway!
+  his_wfh:   { yaw: 2.473, pitch: 0.386, dist: 2.92, tx: 2.505, ty: 0.82, tz: 2.23, fov: 56 },
+  her_wfh:   { yaw: -0.616, pitch: 0.402, dist: 2.56, tx: 3.265, ty: 0.88, tz: -2.37, fov: 58 },
+  study:     { yaw: 2.473, pitch: 0.386, dist: 2.92, tx: 2.505, ty: 0.82, tz: 2.23, fov: 56 },
+  master:    { yaw: -0.884, pitch: 0.347, dist: 3.12, tx: 2.645, ty: 0.86, tz: -5.27, fov: 56 },
 };
 
 // First-person eye-level walk spawns (local X, local Z, yawRad looking toward focal point)
@@ -257,9 +258,9 @@ export const WALK_SPOTS = {
   kitchen:   { lx: 1.55, lz: 9.15,  yaw: 0.10,  pitch: -0.06, label: 'Kitchen' },
   brew:      { lx: 3.65, lz: 8.98,  yaw: 0.04,  pitch: -0.06, label: 'Dining & Brew Bar' },
   bathyard:  { lx: 4.88, lz: 5.45,  yaw: 1.52,  pitch: -0.08, label: 'Common Bath' },
-  his_wfh:   { lx: 6.18, lz: 6.95,  yaw: -2.50, pitch: -0.06, label: 'His WFH Room' },
-  her_wfh:   { lx: 6.22, lz: 5.58,  yaw: -0.68, pitch: -0.06, label: 'Her WFH Room' },
-  study:     { lx: 6.18, lz: 6.95,  yaw: -2.50, pitch: -0.06, label: 'His WFH Room' },
-  master:    { lx: 5.55, lz: 2.55,  yaw: -0.85, pitch: -0.04, label: 'Main Bedroom' },
+  his_wfh:   { lx: 8.10, lz: 6.95,  yaw: 2.42,  pitch: -0.06, label: 'His WFH Room' },
+  her_wfh:   { lx: 6.08, lz: 5.72,  yaw: -0.78, pitch: -0.06, label: 'Her WFH Room' },
+  study:     { lx: 8.10, lz: 6.95,  yaw: 2.42,  pitch: -0.06, label: 'His WFH Room' },
+  master:    { lx: 5.05, lz: 2.88,  yaw: -0.88, pitch: -0.04, label: 'Main Bedroom' },
   top:       { lx: 3.70, lz: 10.15, yaw: -2.18, pitch: -0.04, label: 'Foyer & Living' },
 };

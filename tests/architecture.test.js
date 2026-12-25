@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { W, L, Z, gx, gz, lx, lz, createInitialState, PRESETS, PALETTES, WALK_SPOTS } from '../src/scene/constants.js';
+import { W, L, Z, gx, gz, lx, lz, createInitialState, PRESETS, PALETTES, CAM_PRESETS, WALK_SPOTS } from '../src/scene/constants.js';
 import { buildBTOUnit } from '../src/scene/buildUnit.js';
 import { isInsideUnitInterior } from '../src/scene/walkability.js';
 
@@ -372,6 +372,44 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
 
       unit.builder.dispose();
     }
+  });
+
+  it('guarantees Standard layout naming (no Half-Wall concept) and ZERO wall-blocked room camera presets in Full 2.6m mode', () => {
+    const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
+    expect(PRESETS.flex_3br.name).toBe('Standard');
+    expect(html).not.toMatch(/Half-Wall/i);
+    expect(Object.values(PRESETS).some((p) => /Half-Wall/i.test(p.name))).toBe(false);
+
+    const unit = buildBTOUnit(MOCK_TEXTURES, { ...createInitialState(), wallHeightMode: 'full' });
+    unit.root.updateMatrixWorld(true);
+
+    // Every interior room camera preset MUST have a clean wall-free line of sight to its target in Full 2.6m mode!
+    const roomCams = ['living', 'brew', 'his_wfh', 'her_wfh', 'master'];
+    for (const key of roomCams) {
+      const p = CAM_PRESETS[key];
+      const camPos = new THREE.Vector3(
+        p.tx + p.dist * Math.cos(p.pitch) * Math.sin(p.yaw),
+        p.ty + p.dist * Math.sin(p.pitch),
+        p.tz + p.dist * Math.cos(p.pitch) * Math.cos(p.yaw),
+      );
+      const targetPos = new THREE.Vector3(p.tx, p.ty, p.tz);
+      const distToTarget = camPos.distanceTo(targetPos);
+
+      // Camera must sit strictly inside the flat interior below the 2.60m ceiling!
+      expect(camPos.y, `${key} cam Y below ceiling`).toBeLessThan(2.45);
+      expect(isInsideUnitInterior(lx(camPos.x), lz(camPos.z), 0.14), `${key} cam inside unit`).toBe(true);
+
+      const ray = new THREE.Raycaster(camPos, targetPos.clone().sub(camPos).normalize(), 0.02, distToTarget - 0.15);
+      const hits = ray.intersectObject(unit.root, true);
+      const wallHits = hits.filter((h) => h.object.name === 'structural_walls' || h.object.name === 'partition_walls');
+      expect(wallHits, `${key} camera blocked by wall in Full 2.6m mode`).toHaveLength(0);
+    }
+
+    // Master bedroom camera must have generous framing (dist >= 3.0m & interior FOV >= 54 deg)
+    expect(CAM_PRESETS.master.dist).toBeGreaterThanOrEqual(3.0);
+    expect(CAM_PRESETS.master.fov).toBeGreaterThanOrEqual(54);
+
+    unit.builder.dispose();
   });
 });
 

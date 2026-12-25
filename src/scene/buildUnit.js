@@ -661,27 +661,31 @@ export function buildBTOUnit(textures, state) {
       sb.registerSeat({ id: 'seat_shoe_bench', label: 'Foyer Shoe Bench', note: 'Entryway View', localPos: [2.36, 9.80], seatHeight: 1.05, yaw: -2.55, pitch: -0.02 }, [pad]);
     }
 
-    // --- 9. BEDROOM 3: HIS WFH ROOM (Standing Desk + Dual 27" Arms + MacBook Pro + Side PC + Herman Miller Aeron!) ---
+    // --- 9. BEDROOM 3: HIS WFH ROOM (Inner-Corner PC + Standing Desk + Dual 27" Arms + MacBook Pro + Aeron!) ---
     addAirconUnit(sb, 7.36, Z.B2_B3 + 0.06, 'S', 0.88, pal, X.COR_E + 0.06, 'ac_study', 'His WFH Aircon');
-    sb.floor(6.22, 7.12, 8.38, 8.32, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
-    // Side Desktop Workstation PC on ventilated walnut/steel pedestal beside His standing desk
-    addWorkstationPC(sb, 6.20, 8.76, 'N', pal);
+    sb.floor(6.10, 7.12, 8.24, 8.32, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
+    // Desktop Workstation PC tucked snugly into the SW inner corner (clean 6-7cm airflow gaps off inner walls!)
+    addWorkstationPC(sb, 5.80, 8.88, 'N', pal);
     // Motorized Electronic Standing Desk + Dual 27" Monitors on Dual Arms + MacBook Pro on Table
-    addHisStandingDesk(sb, 7.50, 8.76, 'S', pal);
-    // Iconic Herman Miller Aeron Chair centered directly facing the dual 27" monitors
-    addHermanMillerAeron(sb, 7.64, 7.82, 'S', 'seat_wfh_his');
+    addHisStandingDesk(sb, 7.12, 8.76, 'S', pal);
+    // Iconic Graphite Herman Miller Aeron Chair centered directly facing the dual 27" monitors
+    addHermanMillerAeron(sb, 7.26, 7.82, 'S', 'seat_wfh_his', {
+      label: 'Herman Miller Aeron',
+      note: 'His Dual-27" + MacBook Pro View',
+      finish: 'graphite',
+    });
 
     // Low fluted-oak storage credenza + ceramic lamp on North wall (keeps South wall 100% clear for standing height!)
     sb.cabinet(6.58, 6.40, 8.06, 6.80, 0.78, { col: pal.wood, tex: 'fluted', topCol: pal.counter, uvScale: 1.5 });
     addCeramicLamp(sb, 6.82, 0.78, 6.60, pal, 'lamp_his_study', 'His Study Lamp');
 
-    // Cozy East window bench (clear of standing desk by 82cm)
+    // Cozy East window bench (clear of standing desk by 85cm)
     sb.cabinet(8.26, 6.46, 8.80, 7.56, 0.41, { col: pal.wood, tex: 'veneer' });
     const benchPad = sb.pillBox(8.27, 0.41, 6.48, 8.79, 0.50, 7.54, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
     const benchPillow = sb.sphere(8.52, 0.58, 6.66, 0.14, 0.12, 0.08, { col: pal.pop1, tex: 'boucle', rough: 0.92 });
     sb.registerSeat({ id: 'seat_study_bench', label: 'His Window Bench', note: 'Reading Nook View', localPos: [8.48, 7.02], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad, benchPillow]);
 
-    // --- 10. BEDROOM 2: HER WFH ROOM (Simple Standing Desk + 32" Monitor + MacBook Air) OR WALK-IN WARDROBE ---
+    // --- 10. BEDROOM 2: HER WFH ROOM (Soft Lilac Accents + Standing Desk + 32" + MacBook Air + Mineral Aeron) OR WALK-IN WARDROBE ---
     if (state.bed2Wall === 'walkin') {
       sb.furn(5.72, 0, 3.45, 6.32, tallH, 6.16, { tex: 'fluted', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46 });
       sb.furn(6.32, 0, 5.56, 8.75, tallH, 6.16, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46 });
@@ -690,15 +694,41 @@ export function buildBTOUnit(textures, state) {
       const stool = sb.lathe(7.92, 4.25, [[0.18, 0.0], [0.20, 0.22], [0.20, 0.42], [0.16, 0.44]], 20, { col: pal.pop1, tex: 'boucle', rough: 0.90 });
       sb.registerSeat({ id: 'seat_walkin_stool', label: 'Walk-In Vanity Stool', note: 'Dressing Table View', localPos: [7.92, 4.25], seatHeight: 1.08, yaw: -Math.PI / 2, pitch: -0.04 }, [stool]);
     } else {
-      sb.floor(6.62, 4.24, 8.52, 5.58, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
-      // Simple airy Electronic Standing Desk + Single 32" Monitor + MacBook Air along quiet North wall
-      addHerStandingDesk(sb, 7.78, 3.79, 'N', pal);
-      // Ergonomic task chair centered directly facing her 32" monitor
-      addWFHChair(sb, 7.92, 4.64, pal.pop2, pal, 'N', 'seat_wfh_her', 'Her Ergonomic Chair', '32" Monitor + MacBook Air View');
+      // Soft designer lilac accent wall behind Her standing desk + woven lilac-oatmeal rug
+      if (state.wallHeightMode !== 'low') {
+        sb.furn(6.32, 0.01, Z.MB_B2 + 0.056, 8.84, wallCap - 0.01, Z.MB_B2 + 0.068, { col: 0xe6dcef, rough: 0.86, castShadow: false });
+      }
+      sb.floor(6.62, 4.24, 8.52, 5.58, { tex: 'rug', col: 0xddd3e7, y: 0.012, th: 0.012, rough: 0.94 });
 
-      // Minimalist low credenza + ceramic lamp along South wall (1.18m open floor behind chair!)
+      // Simple airy Electronic Standing Desk + Single 32" Monitor + MacBook Air along lilac North wall
+      addHerStandingDesk(sb, 7.78, 3.79, 'N', pal);
+      // Iconic Herman Miller Aeron (Mineral colorway) centered directly facing her 32" monitor
+      addHermanMillerAeron(sb, 7.92, 4.64, 'N', 'seat_wfh_her', {
+        label: 'Her Herman Miller Aeron',
+        note: 'Her 32" Monitor + MacBook Air View',
+        finish: 'mineral',
+      });
+
+      // Minimalist low credenza + ceramic lamp + lilac bud vase & framed abstract lilac art on South wall
       sb.cabinet(6.95, 5.82, 8.30, 6.18, 0.76, { col: pal.cabinet, tex: 'cab_doors', topCol: pal.counter });
-      addCeramicLamp(sb, 7.22, 0.76, 6.00, pal, 'lamp_her_study', 'Her Study Lamp');
+      addCeramicLamp(sb, 7.22, 0.76, 6.00, { ...pal, pop3: 0xbda7d2 }, 'lamp_her_study', 'Her Study Lamp');
+      // Glazed lilac ceramic bud vase + soft lavender stems + lilac hardcover books on credenza
+      sb.lathe(7.92, 6.00, [[0.036, 0.76], [0.064, 0.83], [0.058, 0.90], [0.024, 0.95], [0.028, 0.98]], 18, { col: 0xb79ed0, rough: 0.24, clearcoat: 0.45 });
+      for (const [dx, dz, ty] of [[-0.02, -0.01, 1.11], [0.015, 0.015, 1.14], [0.0, -0.02, 1.09]]) {
+        sb.tube([[7.92, 0.97, 6.00], [7.92 + dx, ty, 6.00 + dz]], 0.004, 6, 6, { col: 0x6f7f68, rough: 0.8, castShadow: false });
+        sb.sphere(7.92 + dx, ty + 0.022, 6.00 + dz, 0.013, 0.026, 0.013, { col: 0x9b7bb8, rough: 0.78, castShadow: false });
+      }
+      sb.pillBox(7.44, 0.76, 5.91, 7.72, 0.79, 6.09, { col: 0xcab8dc, r: 0.008, bevTop: 0.003, rough: 0.75 });
+      sb.pillBox(7.46, 0.79, 5.92, 7.70, 0.815, 6.08, { col: 0xf4eff8, r: 0.008, bevTop: 0.003, rough: 0.78 });
+      if (state.wallHeightMode !== 'low') {
+        const herArtTop = Math.min(1.86, wallCap - 0.08);
+        if (herArtTop > 1.24) {
+          sb.furn(7.10, 1.10, Z.B2_B3 - 0.085, 8.16, herArtTop, Z.B2_B3 - 0.06, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+          sb.furn(7.15, 1.15, Z.B2_B3 - 0.092, 8.11, herArtTop - 0.05, Z.B2_B3 - 0.082, { col: 0xf4eff8, rough: 0.82, castShadow: false });
+          sb.furn(7.24, 1.24, Z.B2_B3 - 0.096, 7.64, herArtTop - 0.14, Z.B2_B3 - 0.090, { col: 0xc5b0da, rough: 0.85, castShadow: false });
+          sb.furn(7.68, 1.32, Z.B2_B3 - 0.096, 8.02, herArtTop - 0.22, Z.B2_B3 - 0.090, { col: 0xdfd3eb, rough: 0.85, castShadow: false });
+        }
+      }
 
       // Built-in West storage wardrobe + realistic 54cm cabinet door swinging cleanly into open walkway (zero desk clash!)
       sb.furn(5.72, 0, 3.42, 6.28, tallH, 5.14, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46, uvScale: 0.9 });
@@ -847,9 +877,9 @@ export function buildBTOUnit(textures, state) {
   }
 
   const b2Title = bare ? 'BEDROOM 2' : (state.bed2Wall === 'walkin' ? 'WALK-IN WARDROBE' : 'HER WFH ROOM');
-  const b2Sub = bare ? '9.0 sqm · 2-Pane W1' : (state.bed2Wall === 'walkin' ? '9.0 sqm · Vanity + Wardrobes' : '9.0 sqm · 32" + MBA · Standing Desk');
+  const b2Sub = bare ? '9.0 sqm · 2-Pane W1' : (state.bed2Wall === 'walkin' ? '9.0 sqm · Vanity + Wardrobes' : '9.0 sqm · Lilac · 32" + MBA + Aeron');
   const b3Title = bare ? 'BEDROOM 3' : 'HIS WFH ROOM';
-  const b3Sub = bare ? '9.0 sqm · 2-Pane W1' : '9.0 sqm · Dual 27" + PC + Aeron';
+  const b3Sub = bare ? '9.0 sqm · 2-Pane W1' : '9.0 sqm · Dual 27" + Corner PC + Aeron';
   const kitSub = { island: 'L-Shape + Peninsula', galley: 'Parallel Galley', open: 'Open L-Shape', glass: 'Glass Enclosed' }[state.kitchenMode] || '7.3 sqm';
   const brewSub = { drybar: 'Coffee/Matcha + Robo-Vac', peninsula: 'Counter Brew + Foyer Vac', living_niche: 'Living Brew + TV Vac' }[state.brewMode] || '';
 

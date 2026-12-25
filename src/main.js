@@ -142,9 +142,14 @@ function setOrbitPreset(name, instant = false) {
   activeCamName = name;
   const targetPos = sphericalToPos(p);
   const targetLook = new THREE.Vector3(p.tx, p.ty, p.tz);
+  const targetFov = p.fov ?? 42;
   if (instant) {
     camera.position.copy(targetPos);
     controls.target.copy(targetLook);
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
     controls.update();
     camTween = null;
   } else {
@@ -153,6 +158,8 @@ function setOrbitPreset(name, instant = false) {
       endPos: targetPos,
       startLook: controls.target.clone(),
       endLook: targetLook,
+      startFov: camera.fov,
+      endFov: targetFov,
       t: 0,
     };
   }
@@ -239,6 +246,7 @@ function enterSeatMode(seatItem) {
     seatState.returnWallMode = state.wallHeightMode;
     seatState.savedCamPos = camera.position.clone();
     seatState.savedTarget = controls.target.clone();
+    seatState.savedFov = camera.fov;
   }
   seatState.active = true;
   seatState.item = seatItem;
@@ -296,14 +304,15 @@ function standUp(restoreCamera = true) {
   } else {
     state.walkMode = false;
     controls.enabled = true;
-    camera.fov = 42;
-    camera.updateProjectionMatrix();
+    const restoreFov = seatState.savedFov ?? (resolveCamPreset(activeCamName)?.fov ?? 42);
     if (seatState.savedCamPos && seatState.savedTarget) {
       camTween = {
         startPos: camera.position.clone(),
         endPos: seatState.savedCamPos.clone(),
         startLook: camera.position.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)),
         endLook: seatState.savedTarget.clone(),
+        startFov: camera.fov,
+        endFov: restoreFov,
         t: 0,
       };
     } else {
@@ -619,6 +628,13 @@ function animate() {
       const ease = 1 - Math.pow(1 - camTween.t, 3);
       camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
       controls.target.lerpVectors(camTween.startLook, camTween.endLook, ease);
+      if (camTween.endFov !== undefined) {
+        const nextFov = camTween.startFov + (camTween.endFov - camTween.startFov) * ease;
+        if (Math.abs(camera.fov - nextFov) > 0.02) {
+          camera.fov = nextFov;
+          camera.updateProjectionMatrix();
+        }
+      }
       if (camTween.t >= 1) camTween = null;
     }
     controls.update();

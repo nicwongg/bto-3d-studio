@@ -140,9 +140,9 @@ describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
     expect(hisScreens.targets.every((m) => m.material.emissiveIntensity === 0)).toBe(true);
     expect(herScreens.on).toBe(true);
 
-    // Verify Herman Miller Aeron & Her Ergonomic Chair seats
+    // Verify Herman Miller Aeron in BOTH His & Hers WFH rooms!
     expect(interactions.get('seat_wfh_his').label).toBe('Herman Miller Aeron');
-    expect(interactions.get('seat_wfh_her').label).toBe('Her Ergonomic Chair');
+    expect(interactions.get('seat_wfh_her').label).toBe('Her Herman Miller Aeron');
 
     unit.builder.dispose();
   });
@@ -153,7 +153,7 @@ describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
     const floorSet = new Set(floorMeshes);
 
     // 1. Living Room -> North through solid Bedroom 3 wall (z = 9.25) toward His standing desk & Aeron -> MUST BE BLOCKED!
-    const rayThroughStudyWall = makeLocalRay([7.50, 0.95, 10.60], [7.50, 0.72, 8.76]);
+    const rayThroughStudyWall = makeLocalRay([7.12, 0.95, 10.60], [7.12, 0.72, 8.76]);
     expect(interactions.pickInteractive(rayThroughStudyWall, root)).toBeNull();
 
     // 2. Corridor -> East through solid Bedroom 2 wall (x = 5.50) toward Her standing desk -> MUST BE BLOCKED!
@@ -161,17 +161,17 @@ describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
     expect(interactions.pickInteractive(rayThroughBed2Wall, root)).toBeNull();
 
     // 3. Walk Mode floor click from Living Room aimed through solid Study wall at Study floor -> MUST BE BLOCKED!
-    const floorThroughWall = makeLocalRay([7.50, 1.50, 10.60], [7.50, 0.0, 7.60]);
+    const floorThroughWall = makeLocalRay([7.12, 1.50, 10.60], [7.12, 0.0, 7.60]);
     expect(interactions.pickWalkFloor(floorThroughWall, root, floorSet)).toBeNull();
 
     // 4. Unobstructed clicks INSIDE His WFH Room hit Herman Miller Aeron & His Standing Desk!
-    const rayToAeron = makeLocalRay([7.64, 1.15, 7.10], [7.64, 0.72, 7.82]);
+    const rayToAeron = makeLocalRay([7.26, 1.15, 7.10], [7.26, 0.72, 7.82]);
     expect(interactions.pickInteractive(rayToAeron, root)?.id).toBe('seat_wfh_his');
 
-    const rayToHisDesk = makeLocalRay([7.50, 1.35, 8.15], [7.50, 0.74, 8.60]);
+    const rayToHisDesk = makeLocalRay([7.12, 1.35, 8.15], [7.12, 0.74, 8.60]);
     expect(interactions.pickInteractive(rayToHisDesk, root)?.id).toBe('desk_his');
 
-    // 5. Unobstructed clicks INSIDE Her WFH Room hit Her Ergonomic Chair & Her Standing Desk!
+    // 5. Unobstructed clicks INSIDE Her WFH Room hit Her Herman Miller Aeron & Her Standing Desk!
     const rayToHerChair = makeLocalRay([7.92, 1.15, 5.20], [7.92, 0.75, 4.64]);
     expect(interactions.pickInteractive(rayToHerChair, root)?.id).toBe('seat_wfh_her');
 

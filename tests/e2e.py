@@ -29,7 +29,7 @@ def run_e2e():
         page.goto(f"file://{HTML_PATH}", wait_until="load")
         page.wait_for_timeout(1300)
 
-        # 1. Verify interactive entities registered cleanly & removed bed3Wall toggle stays gone
+        # 1. Verify interactive entities registered cleanly, Standard layout label, & removed bed3Wall toggle
         ids = page.evaluate("window.__studio.getInteractiveIds()")
         for required in [
             "door_main", "door_shelter", "door_bath_main", "door_bath_common",
@@ -39,7 +39,9 @@ def run_e2e():
         ]:
             assert required in ids, f"Missing interactive entity: {required}"
         assert page.locator("[data-bed3]").count() == 0, "His WFH <-> Living wall toggle should be removed!"
-        print(f"E2E [1/8] Registered {len(ids)} interactive entities (incl. both bath bi-fold doors) OK")
+        assert page.locator("[data-preset='flex_3br'] strong").inner_text().strip() == "Standard"
+        assert "Half-Wall" not in page.locator(".preset-grid").inner_text(), "Half-Wall preset should be removed!"
+        print(f"E2E [1/8] Registered {len(ids)} interactive entities + Standard layout card OK")
 
         # 2. Tier 1: Click Open All Doors button -> verify real hinge animation!
         page.evaluate("window.__setView('dollhouse', 'cut', 'japandi', 'island', 'drybar', { sunVal: 18 })")
@@ -80,22 +82,21 @@ def run_e2e():
         assert not page.locator("#seat-hud").is_visible()
         print("E2E [4/8] Tier 2 Main Bath WC Seat + Auto-Lift Lid + Stand Up PASSED")
 
-        # 5. Wall Occlusion + His & Hers WFH Rooms (Standing Desks, Dual 27" + MacBook Pro + Side PC + Aeron, & Her 32" + MBA!)
+        # 5. Wall Occlusion + Full 2.6m & Cutaway Room Cameras (His WFH Inner-Corner PC, Her Lilac WFH + Mineral Aeron, Master!)
         page.evaluate("window.__setView('his_wfh', 'full', 'japandi', 'island', 'drybar', { sunVal: 18 })")
-        blocked_through_wall = page.evaluate("window.__studio.pickLocalRay([7.50, 0.95, 10.60], [7.50, 0.72, 8.76])")
+        page.wait_for_timeout(400)
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_6_his_wfh_full.png"))
+        blocked_through_wall = page.evaluate("window.__studio.pickLocalRay([7.12, 0.95, 10.60], [7.12, 0.72, 8.76])")
         assert blocked_through_wall is None, f"Should NOT click through solid wall, got: {blocked_through_wall}"
-        hit_aeron = page.evaluate("window.__studio.pickLocalRay([7.64, 1.15, 7.10], [7.64, 0.72, 7.82])")
+        hit_aeron = page.evaluate("window.__studio.pickLocalRay([7.26, 1.15, 7.10], [7.26, 0.72, 7.82])")
         assert hit_aeron == "seat_wfh_his", f"Expected Herman Miller Aeron hit, got: {hit_aeron}"
 
-        # Inspect His WFH Room (seated desk height first, then motorized standing height!)
-        page.evaluate("window.__setView('his_wfh', 'cut', 'japandi', 'island', 'drybar', { sunVal: 18 })")
-        page.wait_for_timeout(400)
-        page.screenshot(path=os.path.join(OUT_DIR, "e2e_6_his_wfh_sit.png"))
+        # Inspect His WFH Room raised standing desk height in Full 2.6m!
         page.evaluate("window.__studio.trigger('desk_his')")
         page.wait_for_function("window.__studio.getItemState('desk_his').deskLiftY > 0.30", timeout=15000)
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_7_his_wfh_stand.png"))
 
-        # Inspect seated view from Herman Miller Aeron facing dual 27" monitors + MacBook Pro + Side PC!
+        # Inspect seated view from Herman Miller Aeron facing dual 27" monitors + MacBook Pro + Inner-Corner PC!
         page.evaluate("window.__studio.trigger('desk_his')")
         page.wait_for_function("window.__studio.getItemState('desk_his').deskLiftY < 0.05", timeout=15000)
         page.evaluate("window.__studio.trigger('seat_wfh_his')")
@@ -105,11 +106,15 @@ def run_e2e():
         page.click("#stand-up-btn")
         page.wait_for_function("window.__studio.getState().seated === false", timeout=10000)
 
-        # Inspect Her WFH Room (32" monitor + MacBook Air + standing desk)
-        page.evaluate("window.__setView('her_wfh', 'cut', 'japandi', 'island', 'drybar', { sunVal: 18 })")
+        # Inspect Her Lilac WFH Room (32" monitor + MacBook Air + Mineral Aeron) & Master Bedroom in Full 2.6m!
+        page.evaluate("window.__setView('her_wfh', 'full', 'japandi', 'island', 'drybar', { sunVal: 18 })")
         page.wait_for_timeout(400)
-        page.screenshot(path=os.path.join(OUT_DIR, "e2e_9_her_wfh.png"))
-        print("E2E [5/8] Wall Occlusion + His & Hers WFH Standing Desks & Aeron Sightline PASSED")
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_9_her_wfh_full.png"))
+
+        page.evaluate("window.__setView('master', 'full', 'japandi', 'island', 'drybar', { sunVal: 18 })")
+        page.wait_for_timeout(400)
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_13_master_full.png"))
+        print("E2E [5/8] Wall Occlusion + Unobstructed Full 2.6m His/Her WFH & Master Cameras PASSED")
 
         # 6. Tier 3: Autonomous Robo-Vac Cruise + Open Parallel Galley Fridge & Stacked Washer/Dryer!
         page.evaluate("window.__setView('dollhouse', 'cut', 'japandi', 'island', 'drybar', { sunVal: 20 })")
