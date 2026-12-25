@@ -106,7 +106,7 @@ button, input { font-family: inherit; }
 
 .action-toast {
   position: absolute;
-  top: 72px;
+  top: 112px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 34;
@@ -203,7 +203,7 @@ button, input { font-family: inherit; }
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   background: var(--card-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -226,13 +226,13 @@ button, input { font-family: inherit; }
 .cam-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 6px 9px;
+  padding: 5px 7.5px;
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;

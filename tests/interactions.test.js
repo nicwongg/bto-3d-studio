@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { describe, it, expect, vi } from 'vitest';
-import { createInitialState, lx, lz } from '../src/scene/constants.js';
+import { createInitialState, gx, gz, lx, lz } from '../src/scene/constants.js';
 import { buildBTOUnit } from '../src/scene/buildUnit.js';
 import { isInsideUnitInterior } from '../src/scene/walkability.js';
 
@@ -8,6 +9,12 @@ const MOCK_TEXTURES = {};
 function stepSim(interactions, seconds = 1.5, dt = 0.05) {
   const steps = Math.ceil(seconds / dt);
   for (let i = 0; i < steps; i++) interactions.update(dt, true);
+}
+
+function makeLocalRay(fromLocal, toLocal) {
+  const orig = new THREE.Vector3(gx(fromLocal[0]), fromLocal[1], gz(fromLocal[2]));
+  const dest = new THREE.Vector3(gx(toLocal[0]), toLocal[1], gz(toLocal[2]));
+  return new THREE.Raycaster(orig, dest.sub(orig).normalize());
 }
 
 describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
@@ -49,14 +56,90 @@ describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
     stepSim(interactions, 1.5);
     expect(glassSlide.group.position.z).toBeLessThan(startZ - 0.85);
 
-    // "Open All Doors" opens room doors + fridge without opening toilet lids
+    // "Open All Doors" opens room doors + fridge without opening toilet lids or lifting standing desks
     interactions.setAllDoorsOpen(true);
     expect(interactions.areAnyDoorsOpen()).toBe(true);
     expect(interactions.get('door_study').open).toBe(true);
     expect(interactions.get('lid_wc_main').open).toBe(false);
+    expect(interactions.get('desk_his').open).toBe(false);
+    expect(interactions.get('desk_her').open).toBe(false);
 
     interactions.setAllDoorsOpen(false);
     expect(interactions.areAnyDoorsOpen()).toBe(false);
+    unit.builder.dispose();
+  });
+
+  it('His & Hers WFH: motorizes both electronic standing desks (74 <-> 112 cm) and toggles dual-27"/MBP & 32"/MBA displays', () => {
+    const unit = buildBTOUnit(MOCK_TEXTURES, { ...createInitialState(), wallHeightMode: 'full' });
+    const { interactions } = unit;
+
+    const deskHis = interactions.get('desk_his');
+    const deskHer = interactions.get('desk_her');
+    expect(deskHis).not.toBeNull();
+    expect(deskHer).not.toBeNull();
+    expect(deskHis.topGroup.position.y).toBe(0);
+    expect(deskHer.topGroup.position.y).toBe(0);
+
+    // Raise both standing desks smoothly to +0.38m (112 cm)
+    expect(interactions.trigger('desk_his').action).toBe('desk_up');
+    expect(interactions.trigger('desk_her').action).toBe('desk_up');
+    stepSim(interactions, 2.0);
+    expect(deskHis.topGroup.position.y).toBeGreaterThan(0.36);
+    expect(deskHer.topGroup.position.y).toBeGreaterThan(0.36);
+
+    // Lower back to seated height (74 cm)
+    expect(interactions.trigger('desk_his').action).toBe('desk_down');
+    stepSim(interactions, 2.0);
+    expect(deskHis.topGroup.position.y).toBeLessThan(0.02);
+
+    // Verify His dual 27" monitors + MacBook Pro (3 screens) & Her 32" monitor + MacBook Air (2 screens)
+    const hisScreens = interactions.get('tv_his_monitors');
+    const herScreens = interactions.get('tv_her_monitor');
+    expect(hisScreens.targets).toHaveLength(3);
+    expect(herScreens.targets).toHaveLength(2);
+    interactions.trigger('tv_his_monitors');
+    expect(hisScreens.on).toBe(false);
+    expect(hisScreens.targets.every((m) => m.material.emissiveIntensity === 0)).toBe(true);
+    expect(herScreens.on).toBe(true);
+
+    // Verify Herman Miller Aeron & Her Ergonomic Chair seats
+    expect(interactions.get('seat_wfh_his').label).toBe('Herman Miller Aeron');
+    expect(interactions.get('seat_wfh_her').label).toBe('Her Ergonomic Chair');
+
+    unit.builder.dispose();
+  });
+
+  it('Wall Occlusion: blocks hovering/clicking interactive objects and floors through solid walls while hitting unobstructed targets', () => {
+    const unit = buildBTOUnit(MOCK_TEXTURES, { ...createInitialState(), wallHeightMode: 'full' });
+    const { interactions, root, floorMeshes } = unit;
+    const floorSet = new Set(floorMeshes);
+
+    // 1. Living Room -> North through solid Bedroom 3 wall (z = 9.25) toward His standing desk & Aeron -> MUST BE BLOCKED!
+    const rayThroughStudyWall = makeLocalRay([7.50, 0.95, 10.60], [7.50, 0.72, 8.76]);
+    expect(interactions.pickInteractive(rayThroughStudyWall, root)).toBeNull();
+
+    // 2. Corridor -> East through solid Bedroom 2 wall (x = 5.50) toward Her standing desk -> MUST BE BLOCKED!
+    const rayThroughBed2Wall = makeLocalRay([5.00, 1.05, 4.40], [7.78, 0.72, 3.79]);
+    expect(interactions.pickInteractive(rayThroughBed2Wall, root)).toBeNull();
+
+    // 3. Walk Mode floor click from Living Room aimed through solid Study wall at Study floor -> MUST BE BLOCKED!
+    const floorThroughWall = makeLocalRay([7.50, 1.50, 10.60], [7.50, 0.0, 7.60]);
+    expect(interactions.pickWalkFloor(floorThroughWall, root, floorSet)).toBeNull();
+
+    // 4. Unobstructed clicks INSIDE His WFH Room hit Herman Miller Aeron & His Standing Desk!
+    const rayToAeron = makeLocalRay([7.64, 1.15, 7.10], [7.64, 0.72, 7.82]);
+    expect(interactions.pickInteractive(rayToAeron, root)?.id).toBe('seat_wfh_his');
+
+    const rayToHisDesk = makeLocalRay([7.50, 1.35, 8.15], [7.50, 0.74, 8.60]);
+    expect(interactions.pickInteractive(rayToHisDesk, root)?.id).toBe('desk_his');
+
+    // 5. Unobstructed clicks INSIDE Her WFH Room hit Her Ergonomic Chair & Her Standing Desk!
+    const rayToHerChair = makeLocalRay([7.92, 1.15, 5.20], [7.92, 0.75, 4.64]);
+    expect(interactions.pickInteractive(rayToHerChair, root)?.id).toBe('seat_wfh_her');
+
+    const rayToHerDesk = makeLocalRay([7.78, 1.35, 4.25], [7.78, 0.74, 3.92]);
+    expect(interactions.pickInteractive(rayToHerDesk, root)?.id).toBe('desk_her');
+
     unit.builder.dispose();
   });
 

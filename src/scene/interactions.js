@@ -65,6 +65,10 @@ export class InteractionRegistry {
       case 'lamp':
       case 'tv':
         return item.on ? `Turn Off ${item.label}` : `Turn On ${item.label}`;
+      case 'desk':
+        return item.open
+          ? `Lower ${item.label} (${item.standCm || 112} → ${item.sitCm || 74} cm)`
+          : `Raise ${item.label} (${item.sitCm || 74} → ${item.standCm || 112} cm)`;
       case 'robovac':
         return item.active && !item.returning
           ? 'Robo-Vac Cleaning → Click to Return to Dock'
@@ -72,6 +76,51 @@ export class InteractionRegistry {
       default:
         return item.label;
     }
+  }
+
+  // Wall-occluded raycast picker: only returns an interactive target if it is the FIRST
+  // visible solid mesh along the ray (never clicks or hovers through walls, floors, or doors!).
+  pickInteractive(raycaster, root) {
+    if (!root) return null;
+    root.updateMatrixWorld(true);
+    const hits = raycaster.intersectObject(root, true);
+    for (const h of hits) {
+      const obj = h.object;
+      if (!obj || !obj.visible || obj.userData?.ignoreRaycast) continue;
+      let hidden = false;
+      for (let p = obj.parent; p; p = p.parent) {
+        if (p.visible === false) { hidden = true; break; }
+      }
+      if (hidden) continue;
+
+      const id = obj.userData?.interactId;
+      if (id && this.items.has(id)) {
+        return { id, hit: h };
+      }
+      // First visible non-interactive solid hit (wall, floor, ceiling, closed panel, cabinet) occludes anything behind it!
+      return null;
+    }
+    return null;
+  }
+
+  // Wall-occluded floor picker for Walk Mode click-to-glide (blocks teleporting through walls)
+  pickWalkFloor(raycaster, root, floorSet) {
+    if (!root || !floorSet) return null;
+    root.updateMatrixWorld(true);
+    const hits = raycaster.intersectObject(root, true);
+    for (const h of hits) {
+      const obj = h.object;
+      if (!obj || !obj.visible || obj.userData?.ignoreRaycast) continue;
+      let hidden = false;
+      for (let p = obj.parent; p; p = p.parent) {
+        if (p.visible === false) { hidden = true; break; }
+      }
+      if (hidden) continue;
+
+      if (floorSet.has(obj)) return h;
+      return null;
+    }
+    return null;
   }
 
   trigger(id, callbacks = {}) {
@@ -82,6 +131,11 @@ export class InteractionRegistry {
       item.open = !item.open;
       if (item.lightMesh) item.lightMesh.visible = item.open;
       return { action: item.open ? 'opened' : 'closed', item };
+    }
+
+    if (item.type === 'desk') {
+      item.open = !item.open;
+      return { action: item.open ? 'desk_up' : 'desk_down', item };
     }
 
     if (item.type === 'seat') {
@@ -165,9 +219,10 @@ export class InteractionRegistry {
     this.activeSeatId = null;
   }
 
-  // Advance all smooth hinges, sliders, spinning fans, AC airflow ribbons & Robo-Vac navigation
+  // Advance all smooth hinges, sliders, standing desks, spinning fans, AC airflow ribbons & Robo-Vac
   update(dt, globalFansSpin = true) {
     const k = Math.min(1, dt * 7.5);
+    const deskK = Math.min(1, dt * 5.2);
     for (const item of this.items.values()) {
       if (item.type === 'hinge') {
         const target = item.open ? 1 : 0;
@@ -183,6 +238,13 @@ export class InteractionRegistry {
         item.progress += (target - item.progress) * k;
         if (Math.abs(target - item.progress) < 0.001) item.progress = target;
         item.group.position.lerpVectors(item.closedPos, item.openPos, item.progress);
+      } else if (item.type === 'desk') {
+        const target = item.open ? 1 : 0;
+        item.progress += (target - item.progress) * deskK;
+        if (Math.abs(target - item.progress) < 0.001) item.progress = target;
+        if (item.topGroup) {
+          item.topGroup.position.y = (item.liftHeight ?? 0.38) * item.progress;
+        }
       } else if (item.type === 'fan') {
         const targetSpeed = globalFansSpin ? item.speeds[item.speedIndex] : 0;
         item.currentSpeed += (targetSpeed - item.currentSpeed) * Math.min(1, dt * 4.0);

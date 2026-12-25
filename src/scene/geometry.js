@@ -362,6 +362,7 @@ export class StudioBuilder {
     const mat = this.getMaterial({ col: 0x1a1510, rough: 1.0, opacity: 0.11, envMapIntensity: 0 });
     const mesh = this.addMesh(geo, mat, { castShadow: false, receiveShadow: false });
     mesh.position.set(gx((x0 + x1) * 0.5), 0.004, gz((z0 + z1) * 0.5));
+    mesh.userData.ignoreRaycast = true;
     return mesh;
   }
 

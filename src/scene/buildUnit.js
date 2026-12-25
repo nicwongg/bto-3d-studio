@@ -29,11 +29,15 @@ import {
   addTrackLight,
   addSheerCurtain,
   addInductionHob,
+  addHermanMillerAeron,
+  addWorkstationPC,
+  addHisStandingDesk,
+  addHerStandingDesk,
 } from './furniture.js';
 
 // =========================================================================
 // BUILD RAIL GREEN 4-ROOM HDB BTO (95 sqm · 12.90m × 8.95m · No OCS)
-// Fully interactive across Tier 1 (Doors/Fridge/Lids), Tier 2 (Seats) & Tier 3 (Appliances)
+// Fully interactive across Tier 1 (Doors/Fridge/Lids/Desks), Tier 2 (Seats) & Tier 3 (Appliances)
 // =========================================================================
 
 export function buildBTOUnit(textures, state) {
@@ -57,6 +61,7 @@ export function buildBTOUnit(textures, state) {
     { castShadow: false, receiveShadow: true, name: 'studio_ground' },
   );
   backdropMesh.position.set(0, -0.11, 0);
+  backdropMesh.userData.ignoreRaycast = true;
 
   sb.floor(-1.55, 9.50, 1.575, 12.90, { tex: 'tile', col: 0xdeddd8, y: -0.03, th: 0.07, uvScale: 0.45, walkable: false });
 
@@ -258,14 +263,14 @@ export function buildBTOUnit(textures, state) {
       });
       sb.hingedDoor({
         id: 'door_bed2',
-        label: 'Bedroom 2 Door',
+        label: 'Her WFH Room Door',
         hingeX: X.COR_E,
         hingeZ: 6.20,
         freeX: X.COR_E,
         freeZ: 5.36,
         h: fullDoorH,
         col: pal.wood,
-        openAngle: -1.45, // Swings East into Bedroom 2 clear of wardrobe!
+        openAngle: -1.45, // Swings East into Her WFH Room clear of wardrobe!
       });
     } else {
       sb.wall(X.COR_E, 5.36, X.COR_E, 6.20, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
@@ -296,14 +301,14 @@ export function buildBTOUnit(textures, state) {
     if (!bare) {
       sb.hingedDoor({
         id: 'door_study',
-        label: 'WFH Study Door',
+        label: 'His WFH Room Door',
         hingeX: X.COR_E,
         hingeZ: 6.40,
         freeX: X.COR_E,
         freeZ: 7.24,
         h: fullDoorH,
         col: pal.wood,
-        openAngle: 1.45, // Swings East into WFH Study clear of desk!
+        openAngle: 1.45, // Swings East into His WFH Room clear of desk!
       });
       if (state.wallHeightMode !== 'low') {
         const artTop = Math.min(2.02, wallCap - 0.08);
@@ -631,48 +636,38 @@ export function buildBTOUnit(textures, state) {
       sb.registerSeat({ id: 'seat_shoe_bench', label: 'Foyer Shoe Bench', note: 'Entryway View', localPos: [2.36, 9.80], seatHeight: 1.05, yaw: -2.55, pitch: -0.02 }, [pad]);
     }
 
-    // --- 9. BEDROOM 3: DUAL WFH STUDY (Interactive Chairs + Window Bench + Study AC!) ---
-    addAirconUnit(sb, 7.36, Z.B2_B3 + 0.06, 'S', 0.88, pal, X.COR_E + 0.06, 'ac_study', 'WFH Study Aircon');
+    // --- 9. BEDROOM 3: HIS WFH ROOM (Standing Desk + Dual 27" Arms + MacBook Pro + Side PC + Herman Miller Aeron!) ---
+    addAirconUnit(sb, 7.36, Z.B2_B3 + 0.06, 'S', 0.88, pal, X.COR_E + 0.06, 'ac_study', 'His WFH Aircon');
     if (state.bed3Wall === 'solid') {
-      sb.floor(6.10, 7.15, 8.10, 8.40, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
-      sb.contactAO(5.82, 8.48, 8.74, 9.18, 0.14);
-      sb.pillBox(5.82, 0.72, 8.48, 8.74, 0.77, 9.18, { tex: 'veneer', col: pal.wood, r: 0.035, bevTop: 0.010, rough: 0.34 });
-      sb.furn(5.82, 0, 8.52, 6.26, 0.72, 9.18, { tex: 'cab_doors', topTex: null, col: pal.cabinet, rough: 0.46 });
-      sb.furn(7.14, 0, 8.52, 7.46, 0.72, 9.18, { tex: 'cab_doors', topTex: null, col: pal.cabinet, rough: 0.46 });
-      sb.furn(8.32, 0, 8.52, 8.74, 0.72, 9.18, { tex: 'cab_doors', topTex: null, col: pal.cabinet, rough: 0.46 });
-      for (const [idx, [mx, chairCol]] of [[6.68, pal.pop1], [7.88, pal.pop2]].entries()) {
-        sb.pillBox(mx - 0.32, 0.90, 9.04, mx + 0.32, 1.28, 9.075, { col: 0x16181c, r: 0.012, bevTop: 0.004, rough: 0.16, metal: 0.28, clearcoat: 0.80 });
-        sb.furn(mx - 0.04, 0.77, 9.03, mx + 0.04, 0.91, 9.075, { col: 0x3a3c40, rough: 0.30, metal: 0.75 });
-        sb.pillBox(mx - 0.18, 0.77, 8.72, mx + 0.18, 0.79, 8.86, { col: 0x2c2e32, r: 0.010, rough: 0.48, castShadow: false });
-        sb.tube([[mx - 0.42, 0.77, 8.98], [mx - 0.42, 1.05, 8.98], [mx - 0.36, 1.11, 8.98]], 0.009, 10, 8, { col: pal.brass, rough: 0.20, metal: 0.90 });
-        sb.lathe(mx - 0.35, 8.98, [[0.056, 1.02], [0.036, 1.09], [0.020, 1.12]], 14, { col: pal.brass, rough: 0.22, metal: 0.85, emis: state.interiorLights ? 0.95 : 0.0, emisCol: 0xffe4a8 });
-        addWFHChair(sb, mx, 8.02, chairCol, pal, 'S', `seat_wfh_${idx + 1}`);
-      }
-      if (state.wallHeightMode === 'full') {
-        sb.furn(5.82, 1.58, 8.82, 8.74, 2.26, 9.18, { tex: 'fluted', topTex: null, col: pal.wood, topCol: pal.woodDark, rough: 0.44, uvScale: 1.5 });
-        if (state.interiorLights) sb.furn(5.90, 1.55, 9.06, 8.66, 1.58, 9.12, { col: 0xffe3a4, emis: 1.9, castShadow: false });
-      }
-      sb.cabinet(6.62, 6.40, 8.10, 6.82, 0.80, { col: pal.wood, tex: 'fluted', topCol: pal.counter, uvScale: 1.5 });
-      sb.cabinet(8.26, 6.46, 8.80, 7.62, 0.41, { col: pal.wood, tex: 'veneer' });
-      const benchPad = sb.pillBox(8.27, 0.41, 6.48, 8.79, 0.50, 7.60, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
-      sb.sphere(8.52, 0.58, 6.66, 0.14, 0.12, 0.08, { col: pal.pop1, tex: 'boucle', rough: 0.92 });
-      sb.registerSeat({ id: 'seat_study_bench', label: 'Study Window Bench', note: 'Reading Nook View', localPos: [8.48, 7.05], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad]);
+      sb.floor(6.22, 7.12, 8.38, 8.32, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
+      // Side Desktop Workstation PC on ventilated walnut/steel pedestal beside His standing desk
+      addWorkstationPC(sb, 6.20, 8.76, 'N', pal);
+      // Motorized Electronic Standing Desk + Dual 27" Monitors on Dual Arms + MacBook Pro on Table
+      addHisStandingDesk(sb, 7.50, 8.76, 'S', pal);
+      // Iconic Herman Miller Aeron Chair centered directly facing the dual 27" monitors
+      addHermanMillerAeron(sb, 7.64, 7.82, 'S', 'seat_wfh_his');
+
+      // Low fluted-oak storage credenza + ceramic lamp on North wall (keeps South wall 100% clear for standing height!)
+      sb.cabinet(6.58, 6.40, 8.06, 6.80, 0.78, { col: pal.wood, tex: 'fluted', topCol: pal.counter, uvScale: 1.5 });
+      addCeramicLamp(sb, 6.82, 0.78, 6.60, pal, 'lamp_his_study', 'His Study Lamp');
+
+      // Cozy East window bench (clear of standing desk by 82cm)
+      sb.cabinet(8.26, 6.46, 8.80, 7.56, 0.41, { col: pal.wood, tex: 'veneer' });
+      const benchPad = sb.pillBox(8.27, 0.41, 6.48, 8.79, 0.50, 7.54, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
+      const benchPillow = sb.sphere(8.52, 0.58, 6.66, 0.14, 0.12, 0.08, { col: pal.pop1, tex: 'boucle', rough: 0.92 });
+      sb.registerSeat({ id: 'seat_study_bench', label: 'His Window Bench', note: 'Reading Nook View', localPos: [8.48, 7.02], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad, benchPillow]);
     } else {
-      sb.floor(6.25, 7.25, 8.20, 8.95, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
-      sb.pillBox(6.20, 0.72, 6.42, 8.76, 0.77, 7.12, { tex: 'veneer', col: pal.wood, r: 0.035, bevTop: 0.010, rough: 0.34 });
-      sb.furn(6.20, 0, 6.42, 6.56, 0.72, 7.06, { tex: 'cab_doors', topTex: null, col: pal.cabinet, rough: 0.46 });
-      sb.furn(8.38, 0, 6.42, 8.76, 0.72, 7.06, { tex: 'cab_doors', topTex: null, col: pal.cabinet, rough: 0.46 });
-      for (const [idx, [mx, chairCol]] of [[6.92, pal.pop1], [7.96, pal.pop2]].entries()) {
-        sb.pillBox(mx - 0.30, 0.90, 6.50, mx + 0.30, 1.28, 6.535, { col: 0x16181c, r: 0.012, rough: 0.16, metal: 0.28, clearcoat: 0.80 });
-        sb.furn(mx - 0.04, 0.77, 6.50, mx + 0.04, 0.91, 6.54, { col: 0x3a3c40, rough: 0.30, metal: 0.75 });
-        addWFHChair(sb, mx, 7.56, chairCol, pal, 'N', `seat_wfh_${idx + 1}`);
-      }
+      sb.floor(6.22, 7.24, 8.38, 8.58, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
+      addWorkstationPC(sb, 6.20, 6.78, 'S', pal);
+      addHisStandingDesk(sb, 7.50, 6.78, 'N', pal);
+      addHermanMillerAeron(sb, 7.64, 7.72, 'N', 'seat_wfh_his');
+
       sb.cabinet(8.26, 7.98, 8.80, 9.04, 0.41, { col: pal.wood, tex: 'veneer' });
       const benchPad = sb.pillBox(8.27, 0.41, 8.00, 8.79, 0.50, 9.02, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
-      sb.registerSeat({ id: 'seat_study_bench', label: 'Study Window Bench', note: 'Reading Nook View', localPos: [8.48, 8.50], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad]);
+      sb.registerSeat({ id: 'seat_study_bench', label: 'His Window Bench', note: 'Reading Nook View', localPos: [8.48, 8.50], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad]);
     }
 
-    // --- 10. BEDROOM 2: GUEST ROOM OR WALK-IN WARDROBE ---
+    // --- 10. BEDROOM 2: HER WFH ROOM (Simple Standing Desk + 32" Monitor + MacBook Air) OR WALK-IN WARDROBE ---
     if (state.bed2Wall === 'walkin') {
       sb.furn(5.72, 0, 3.45, 6.32, tallH, 6.16, { tex: 'fluted', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46 });
       sb.furn(6.32, 0, 5.56, 8.75, tallH, 6.16, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46 });
@@ -681,29 +676,35 @@ export function buildBTOUnit(textures, state) {
       const stool = sb.lathe(7.92, 4.25, [[0.18, 0.0], [0.20, 0.22], [0.20, 0.42], [0.16, 0.44]], 20, { col: pal.pop1, tex: 'boucle', rough: 0.90 });
       sb.registerSeat({ id: 'seat_walkin_stool', label: 'Walk-In Vanity Stool', note: 'Dressing Table View', localPos: [7.92, 4.25], seatHeight: 1.08, yaw: -Math.PI / 2, pitch: -0.04 }, [stool]);
     } else {
-      addSculptedBed(sb, 7.02, 3.42, 8.56, 5.40, pal, pal.pop2, { headH: 0.90, accentPillows: false, seatId: 'seat_bed_guest', seatLabel: 'Guest Queen Bed' });
-      sb.pillBox(6.50, 0.16, 3.44, 6.94, 0.48, 3.84, { tex: 'veneer', col: pal.wood, r: 0.04, bevTop: 0.010, rough: 0.38 });
-      sb.contactAO(6.50, 3.44, 6.94, 3.84, 0.10);
-      addCeramicLamp(sb, 6.72, 0.48, 3.64, pal, 'lamp_guest', 'Guest Bedside Lamp');
-      // Wardrobe carcass + interactive hinged wardrobe door (checks swing clearance!)
-      sb.furn(5.72, 0, 3.42, 6.28, tallH, 5.18, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46, uvScale: 0.9 });
+      sb.floor(6.62, 4.24, 8.52, 5.58, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
+      // Simple airy Electronic Standing Desk + Single 32" Monitor + MacBook Air along quiet North wall
+      addHerStandingDesk(sb, 7.78, 3.79, 'N', pal);
+      // Ergonomic task chair centered directly facing her 32" monitor
+      addWFHChair(sb, 7.92, 4.64, pal.pop2, pal, 'N', 'seat_wfh_her', 'Her Ergonomic Chair', '32" Monitor + MacBook Air View');
+
+      // Minimalist low credenza + ceramic lamp along South wall (1.18m open floor behind chair!)
+      sb.cabinet(6.95, 5.82, 8.30, 6.18, 0.76, { col: pal.cabinet, tex: 'cab_doors', topCol: pal.counter });
+      addCeramicLamp(sb, 7.22, 0.76, 6.00, pal, 'lamp_her_study', 'Her Study Lamp');
+
+      // Built-in West storage wardrobe + interactive door swinging cleanly into open walkway (zero desk clash!)
+      sb.furn(5.72, 0, 3.42, 6.28, tallH, 5.14, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46, uvScale: 0.9 });
       sb.hingedDoor({
         id: 'door_wardrobe_bed2',
-        label: 'Bedroom 2 Wardrobe Door',
+        label: 'Her WFH Wardrobe Door',
         hingeX: 6.30,
-        hingeZ: 3.44,
+        hingeZ: 4.98,
         freeX: 6.30,
-        freeZ: 4.12,
+        freeZ: 4.30,
         h: tallH,
         col: pal.cabinet,
         tex: 'cab_doors',
         thick: 0.032,
-        openAngle: 1.50, // Swings East into Bed 2 walkway!
+        openAngle: -1.50, // Swings East into open room center, 100% clear of Her standing desk & entry door!
         handleCol: pal.brass,
         isDoorGroup: false,
       });
-      sb.contactAO(5.72, 3.42, 6.32, 5.18, 0.12);
-      addAirconUnit(sb, 7.64, Z.B2_B3 - 0.06, 'N', 0.88, pal, X.COR_E + 0.06, 'ac_bed2', 'Bedroom 2 Aircon');
+      sb.contactAO(5.72, 3.42, 6.32, 5.14, 0.12);
+      addAirconUnit(sb, 7.64, Z.B2_B3 - 0.06, 'N', 0.88, pal, X.COR_E + 0.06, 'ac_bed2', 'Her WFH Aircon');
     }
 
     // --- 11. MAIN BEDROOM ---
@@ -759,8 +760,8 @@ export function buildBTOUnit(textures, state) {
     if (state.showFans && state.wallHeightMode === 'full') {
       addCeilingFan(sb, 6.86, 10.98, 0.66, pal, 0.28, 'fan_living', 'Living Room 52" Fan');
       addCeilingFan(sb, 7.22, 1.48,  0.56, pal, 0.62, 'fan_master', 'Main Bedroom 44" Fan');
-      addCeilingFan(sb, 7.64, 4.72,  0.52, pal, 0.15, 'fan_bed2',   'Bedroom 2 42" Fan');
-      addCeilingFan(sb, 7.26, 7.72,  0.52, pal, 0.85, 'fan_study',  'WFH Study 42" Fan');
+      addCeilingFan(sb, 7.56, 4.78,  0.52, pal, 0.15, 'fan_bed2',   state.bed2Wall === 'walkin' ? 'Walk-In Wardrobe 42" Fan' : 'Her WFH 42" Fan');
+      addCeilingFan(sb, 7.26, 7.72,  0.52, pal, 0.85, 'fan_study',  'His WFH 42" Fan');
     }
 
     if (state.wallHeightMode === 'full' && state.interiorLights) {
@@ -811,7 +812,7 @@ export function buildBTOUnit(textures, state) {
           addTrackLight(sb, 5.45, 9.95, 5.45, 12.10, 3, 'living');
           addTrackLight(sb, 8.20, 9.95, 8.20, 12.10, 3, 'living');
           addFlushLamp(sb, 7.22, 1.48, 0.20, pal, true, 'master');
-          addFlushLamp(sb, 7.64, 4.72, 0.18, pal, true, 'bed2');
+          addFlushLamp(sb, 7.56, 4.78, 0.18, pal, true, 'bed2');
           addFlushLamp(sb, 7.26, 7.72, 0.18, pal, true, 'study');
         } else if (ls === 'recessed') {
           const roomSpots = [
@@ -824,22 +825,24 @@ export function buildBTOUnit(textures, state) {
         } else {
           addFlushLamp(sb, 6.86, 10.98, 0.25, pal, true, 'living');
           addFlushLamp(sb, 7.22, 1.48,  0.20, pal, true, 'master');
-          addFlushLamp(sb, 7.64, 4.72,  0.18, pal, true, 'bed2');
+          addFlushLamp(sb, 7.56, 4.78,  0.18, pal, true, 'bed2');
           addFlushLamp(sb, 7.26, 7.72,  0.18, pal, true, 'study');
         }
       }
     }
   }
 
-  const b2Title = bare ? 'BEDROOM 2' : (state.bed2Wall === 'walkin' ? 'WALK-IN WARDROBE' : 'BEDROOM 2 (GUEST)');
-  const b3Title = bare ? 'BEDROOM 3' : 'WFH STUDY (2 PAX)';
+  const b2Title = bare ? 'BEDROOM 2' : (state.bed2Wall === 'walkin' ? 'WALK-IN WARDROBE' : 'HER WFH ROOM');
+  const b2Sub = bare ? '9.0 sqm · 2-Pane W1' : (state.bed2Wall === 'walkin' ? '9.0 sqm · Vanity + Wardrobes' : '9.0 sqm · 32" + MBA · Standing Desk');
+  const b3Title = bare ? 'BEDROOM 3' : 'HIS WFH ROOM';
+  const b3Sub = bare ? '9.0 sqm · 2-Pane W1' : '9.0 sqm · Dual 27" + PC + Aeron';
   const kitSub = { island: 'L-Shape + Peninsula', galley: 'Parallel Galley', open: 'Open L-Shape', glass: 'Glass Enclosed' }[state.kitchenMode] || '7.3 sqm';
   const brewSub = { drybar: 'Coffee/Matcha + Robo-Vac', peninsula: 'Counter Brew + Foyer Vac', living_niche: 'Living Brew + TV Vac' }[state.brewMode] || '';
 
   const roomLabels = [
     { text: 'MAIN BEDROOM', sub: '12.4 sqm · 3-Pane W1', pos: new THREE.Vector3(gx(7.15), 1.15, gz(1.55)) },
-    { text: b2Title, sub: '9.0 sqm · 2-Pane W1', pos: new THREE.Vector3(gx(7.25), 1.15, gz(4.80)) },
-    { text: b3Title, sub: '9.0 sqm · 2-Pane W1', pos: new THREE.Vector3(gx(7.25), 1.15, gz(7.80)) },
+    { text: b2Title, sub: b2Sub, pos: new THREE.Vector3(gx(7.25), 1.15, gz(4.80)) },
+    { text: b3Title, sub: b3Sub, pos: new THREE.Vector3(gx(7.25), 1.15, gz(7.80)) },
     { text: 'LIVING & DINING', sub: '27.4 sqm · 3-Pane W1', pos: new THREE.Vector3(gx(6.65), 1.15, gz(11.10)) },
     { text: 'KITCHEN', sub: `${kitSub} · Dish Rack`, pos: new THREE.Vector3(gx(1.55), 1.15, gz(8.05)) },
     { text: 'BREW & DINING', sub: brewSub, pos: new THREE.Vector3(gx(3.75), 1.15, gz(7.60)) },

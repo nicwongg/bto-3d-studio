@@ -35,7 +35,8 @@
           <button data-cam="kitchen" class="cam-btn" type="button">Kitchen</button>
           <button data-cam="brew" class="cam-btn" type="button">Brew Bar</button>
           <button data-cam="bathyard" class="cam-btn" type="button">Bath &amp; Yard</button>
-          <button data-cam="study" class="cam-btn" type="button">WFH Study</button>
+          <button data-cam="his_wfh" class="cam-btn" type="button">His WFH</button>
+          <button data-cam="her_wfh" class="cam-btn" type="button">Her WFH</button>
           <button data-cam="master" class="cam-btn" type="button">Master</button>
           <span class="cam-sep"></span>
           <button id="theme-mode-btn" class="icon-btn" type="button" title="Switch Light / Dark UI" aria-label="Toggle Light or Dark theme">
@@ -59,7 +60,7 @@
       <div id="seat-hud" class="seat-hud hidden">
         <div class="walk-banner">
           <span id="seat-pill" class="seat-pill">Seated · 1.08m</span>
-          <span id="seat-hint" class="walk-hint">Drag to look 360° · Click TV / AC / Doors · <strong>Esc</strong> or <strong>Space</strong> to stand up</span>
+          <span id="seat-hint" class="walk-hint">Drag to look 360° · Click Desks / TV / AC / Doors · <strong>Esc</strong> or <strong>Space</strong> to stand up</span>
           <button id="stand-up-btn" class="walk-exit" type="button">Stand Up</button>
         </div>
       </div>
@@ -68,7 +69,7 @@
       <div id="walk-hud" class="walk-hud hidden">
         <div class="walk-banner">
           <span class="walk-pill">Eye-Level Walk · 1.58m</span>
-          <span class="walk-hint">Drag to look · <strong>WASD</strong> to walk · Click doors, seats &amp; appliances · <strong>Esc</strong> to exit</span>
+          <span class="walk-hint">Drag to look · <strong>WASD</strong> to walk · Click doors, desks, seats &amp; appliances · <strong>Esc</strong> to exit</span>
           <button id="exit-walk-btn" class="walk-exit" type="button">Exit Walk</button>
         </div>
         <div class="walk-pad" aria-label="Touch walk controls">
@@ -107,7 +108,7 @@
           <button id="lights-toggle" class="pill-btn" type="button">Lights</button>
           <button id="shadows-toggle" class="pill-btn" type="button">Shadows</button>
           <button id="labels-toggle" class="pill-btn" type="button">Labels</button>
-          <span id="nav-hint" class="nav-hint">Click doors, seats &amp; appliances · Drag: Orbit</span>
+          <span id="nav-hint" class="nav-hint">Click doors, desks &amp; seats · Drag: Orbit</span>
         </div>
       </div>
 
@@ -135,16 +136,16 @@
         <section class="ctrl-section">
           <div class="section-head">
             <h3>Layout Concepts</h3>
-            <span id="preset-badge" class="section-badge">3-Bed Japandi WFH</span>
+            <span id="preset-badge" class="section-badge">His &amp; Hers WFH</span>
           </div>
           <div class="preset-grid">
             <button data-preset="flex_3br" class="preset-btn" type="button">
-              <strong>3-Bed Japandi WFH</strong>
-              <span>Solid walls · Island</span>
+              <strong>His &amp; Hers WFH</strong>
+              <span>2 studies · Island</span>
             </button>
             <button data-preset="master_suite" class="preset-btn" type="button">
               <strong>Master Suite</strong>
-              <span>WI-Wardrobe + Study</span>
+              <span>WI-Wardrobe + His WFH</span>
             </button>
             <button data-preset="half_lounge" class="preset-btn" type="button">
               <strong>Half-Wall Study</strong>
@@ -163,7 +164,7 @@
           <h3>Walls, Kitchen &amp; Fixtures</h3>
 
           <div class="field-group">
-            <label class="field-label">WFH Study ↔ Living Wall <small>(No glass)</small></label>
+            <label class="field-label">His WFH ↔ Living Wall <small>(No glass)</small></label>
             <div class="seg-group seg-3">
               <button data-opt="bed3Wall" data-val="solid" class="seg-btn" type="button">Solid</button>
               <button data-opt="bed3Wall" data-val="half" class="seg-btn" type="button">Half-Wall</button>
@@ -174,7 +175,7 @@
           <div class="field-group">
             <label class="field-label">Main Bed ↔ Bed 2 Wall <small>(Hackable)</small></label>
             <div class="seg-group seg-2">
-              <button data-opt="bed2Wall" data-val="solid" class="seg-btn" type="button">Guest Room</button>
+              <button data-opt="bed2Wall" data-val="solid" class="seg-btn" type="button">Her WFH Room</button>
               <button data-opt="bed2Wall" data-val="walkin" class="seg-btn" type="button">Walk-In Wardrobe</button>
             </div>
           </div>

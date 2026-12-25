@@ -63,7 +63,7 @@ export function calculateBudget(state) {
   if (brewBudget) raw.push(brewBudget);
 
   raw.push([
-    state.bed2Wall === 'walkin' ? 'Walk-In Wardrobe + Dual WFH Desk' : 'Master Wardrobe + Dual WFH Study Desk',
+    state.bed2Wall === 'walkin' ? 'Walk-In Wardrobe + His Study Credenza' : 'Master & Bed 2 Wardrobes + His & Hers Study Credenzas',
     state.bed2Wall === 'walkin' ? 8.5 : 5.6,
     state.bed2Wall === 'walkin' ? 11.4 : 7.4,
   ]);

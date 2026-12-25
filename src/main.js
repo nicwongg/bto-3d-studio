@@ -87,6 +87,7 @@ const interiorLights = [
   { pos: [gx(3.76), 1.98, gz(7.95)], dist: 7.5 },
   { pos: [gx(6.85), 2.25, gz(11.05)], dist: 8.5 },
   { pos: [gx(7.25), 2.10, gz(7.75)], dist: 6.5 },
+  { pos: [gx(7.25), 2.10, gz(4.78)], dist: 6.5 },
   { pos: [gx(7.15), 2.10, gz(1.50)], dist: 7.2 },
 ].map(({ pos, dist }) => {
   const pt = new THREE.PointLight(0xffe0ad, 1.4, dist, 1.5);
@@ -325,12 +326,7 @@ function raycastInteract(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(unitData.interactions.hitMeshes, false);
-  for (const h of hits) {
-    const id = h.object?.userData?.interactId;
-    if (id && unitData.interactions.get(id)) return { id, hit: h };
-  }
-  return null;
+  return unitData.interactions.pickInteractive(raycaster, unitData.root);
 }
 
 function triggerInteractive(id) {
@@ -340,6 +336,8 @@ function triggerInteractive(id) {
   const { action, item } = res;
   if (action === 'opened') showToast(`Opened ${item.label}`);
   else if (action === 'closed') showToast(`Closed ${item.label}`);
+  else if (action === 'desk_up') showToast(`Raised ${item.label} → ${item.standCm || 112} cm (Stand)`);
+  else if (action === 'desk_down') showToast(`Lowered ${item.label} → ${item.sitCm || 74} cm (Sit)`);
   else if (action === 'fan_speed') showToast(`${item.label} → ${res.speedName}`);
   else if (action === 'ac_on') showToast(`${item.label} Airflow ON`);
   else if (action === 'ac_off') showToast(`${item.label} Airflow OFF`);
@@ -386,7 +384,7 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
-  // Hover inspection (works in Orbit, Walk, AND Seated Mode!)
+  // Hover inspection (wall-occluded in Orbit, Walk, AND Seated Mode!)
   const hit = raycastInteract(e.clientX, e.clientY);
   if (hit) {
     const tip = unitData.interactions.getTooltip(hit.id);
@@ -404,9 +402,9 @@ canvas.addEventListener('pointermove', (e) => {
     if (state.walkMode && !seatState.active && unitData) {
       ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
-      const hits = raycaster.intersectObjects(unitData.floorMeshes, false);
-      if (hits.length > 0 && isWalkablePoint(lx(hits[0].point.x), lz(hits[0].point.z))) {
-        teleportRing.position.set(hits[0].point.x, 0.025, hits[0].point.z);
+      const flHit = unitData.interactions.pickWalkFloor(raycaster, unitData.root, unitData.floorSet);
+      if (flHit && isWalkablePoint(lx(flHit.point.x), lz(flHit.point.z))) {
+        teleportRing.position.set(flHit.point.x, 0.025, flHit.point.z);
         teleportRing.visible = true;
       } else {
         teleportRing.visible = false;
@@ -420,21 +418,21 @@ canvas.addEventListener('pointerup', (e) => {
   pointer.down = false;
   if (!isShortClick) return;
 
-  // 1. Check interactive object click first (doors, fridge, seats, robo-vac, fans, AC, lamps, TV!)
+  // 1. Check wall-occluded interactive object click first (doors, desks, fridge, seats, robo-vac, fans, AC, lamps, TV!)
   const hit = raycastInteract(e.clientX, e.clientY);
   if (hit) {
     triggerInteractive(hit.id);
     return;
   }
 
-  // 2. Otherwise in Walk Mode (standing), glide smoothly to clicked floor location
+  // 2. Otherwise in Walk Mode (standing), glide smoothly to clicked visible floor location
   if (state.walkMode && !seatState.active && unitData) {
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(unitData.floorMeshes, false);
-    if (hits.length > 0) {
-      const pt = hits[0].point;
+    const flHit = unitData.interactions.pickWalkFloor(raycaster, unitData.root, unitData.floorSet);
+    if (flHit) {
+      const pt = flHit.point;
       if (isWalkablePoint(lx(pt.x), lz(pt.z))) {
         walk.glideTarget = new THREE.Vector3(pt.x, EYE_H, pt.z);
       }
@@ -487,6 +485,7 @@ function rebuildUnit() {
     unitData.builder.dispose();
   }
   unitData = buildBTOUnit(textures, state);
+  unitData.floorSet = new Set(unitData.floorMeshes);
   scene.add(unitData.root);
 
   labelsLayer.innerHTML = '';
@@ -904,8 +903,18 @@ window.__studio = {
       on: it.on ?? null,
       active: it.active ?? null,
       speedName: it.speedNames ? it.speedNames[it.speedIndex] : null,
+      deskLiftY: it.topGroup ? it.topGroup.position.y : null,
       puckPos: it.puckGroup ? { x: it.puckGroup.position.x, z: it.puckGroup.position.z } : null,
     };
+  },
+  pickLocalRay: (fromLocal, toLocal) => {
+    if (!unitData) return null;
+    const orig = new THREE.Vector3(gx(fromLocal[0]), fromLocal[1], gz(fromLocal[2]));
+    const dest = new THREE.Vector3(gx(toLocal[0]), toLocal[1], gz(toLocal[2]));
+    const dir = dest.sub(orig).normalize();
+    const rc = new THREE.Raycaster(orig, dir);
+    const res = unitData.interactions.pickInteractive(rc, unitData.root);
+    return res ? res.id : null;
   },
   standUp: () => standUp(true),
 };

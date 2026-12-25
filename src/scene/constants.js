@@ -64,8 +64,8 @@ export function createInitialState() {
 
 export const PRESETS = {
   flex_3br: {
-    name: '3-Bed Japandi WFH',
-    note: 'Zero hacking: matching tall low-parapet East windows (0.52m–2.28m), sculpted rounded furniture, freestanding fridge + 2-tier above-sink dish rack, and Bath-2-plumbed Coffee/Matcha Dry Bar + Robo-Vac garage.',
+    name: 'His & Hers WFH',
+    note: 'Zero hacking: individual His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, side PC & Herman Miller Aeron) + Her WFH (standing desk, 32" monitor & MacBook Air), freestanding fridge + dish rack, and Coffee/Matcha Dry Bar.',
     bed3Wall: 'solid',
     bed2Wall: 'solid',
     kitchenMode: 'island',
@@ -76,7 +76,7 @@ export const PRESETS = {
   },
   master_suite: {
     name: 'Master Suite',
-    note: 'Merges Bedroom 2 into Main Bedroom as a hotel-style walk-in wardrobe & vanity, while keeping Bedroom 3 solid-walled for quiet 2-person WFH calls.',
+    note: 'Merges Bedroom 2 into Main Bedroom as a hotel-style walk-in wardrobe & vanity, while keeping Bedroom 3 solid-walled as His WFH room.',
     bed3Wall: 'solid',
     bed2Wall: 'walkin',
     kitchenMode: 'island',
@@ -87,7 +87,7 @@ export const PRESETS = {
   },
   half_lounge: {
     name: 'Half-Wall Study',
-    note: 'Replaces the Bedroom 3 living wall with a solid 1.05m timber-capped half-wall (no glass) — keeps dual desks private while bringing extra daylight into the Living Room.',
+    note: 'Replaces His WFH living wall with a solid 1.05m timber-capped half-wall (no glass) — keeps His standing desk private while bringing extra daylight into the Living Room, plus Her private WFH room.',
     bed3Wall: 'half',
     bed2Wall: 'solid',
     kitchenMode: 'galley',
@@ -248,7 +248,9 @@ export const CAM_PRESETS = {
   brew_pen:  { yaw: 1.05, pitch: 0.44, dist: 3.65, tx: -1.55, ty: 0.72, tz: 2.35 },
   brew_liv:  { yaw: 1.95, pitch: 0.36, dist: 2.85, tx: 0.55, ty: 0.76, tz: 5.45 },
   bathyard:  { yaw: 2.42, pitch: 0.84, dist: 6.8, tx: -1.90, ty: 0.55, tz: -1.85 },
-  study:     { yaw: -2.35, pitch: 0.56, dist: 5.4, tx: 2.7, ty: 0.75, tz: 1.5 },
+  his_wfh:   { yaw: 2.66, pitch: 0.48, dist: 3.95, tx: 2.62, ty: 0.72, tz: 1.92 },
+  her_wfh:   { yaw: -0.66, pitch: 0.48, dist: 3.85, tx: 3.05, ty: 0.78, tz: -2.30 },
+  study:     { yaw: 2.66, pitch: 0.48, dist: 3.95, tx: 2.62, ty: 0.72, tz: 1.92 },
   master:    { yaw: -0.82, pitch: 0.40, dist: 2.45, tx: 2.65, ty: 0.82, tz: -4.85 },
 };
 
@@ -260,7 +262,9 @@ export const WALK_SPOTS = {
   kitchen:   { lx: 1.55, lz: 9.15,  yaw: 0.10,  pitch: -0.06, label: 'Kitchen' },
   brew:      { lx: 3.65, lz: 8.98,  yaw: 0.04,  pitch: -0.06, label: 'Dining & Brew Bar' },
   bathyard:  { lx: 4.88, lz: 5.45,  yaw: 1.52,  pitch: -0.08, label: 'Common Bath' },
-  study:     { lx: 5.65, lz: 7.45,  yaw: -1.85, pitch: -0.06, label: 'WFH Study' },
+  his_wfh:   { lx: 6.18, lz: 6.95,  yaw: -2.50, pitch: -0.06, label: 'His WFH Room' },
+  her_wfh:   { lx: 6.22, lz: 5.58,  yaw: -0.68, pitch: -0.06, label: 'Her WFH Room' },
+  study:     { lx: 6.18, lz: 6.95,  yaw: -2.50, pitch: -0.06, label: 'His WFH Room' },
   master:    { lx: 5.55, lz: 2.55,  yaw: -0.85, pitch: -0.04, label: 'Main Bedroom' },
   top:       { lx: 3.70, lz: 10.15, yaw: -2.18, pitch: -0.04, label: 'Foyer & Living' },
 };

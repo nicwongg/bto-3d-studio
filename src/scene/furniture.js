@@ -99,7 +99,7 @@ export function addDiningChair(sb, cx, cz, faceDir, cushionCol, pal, seatId = nu
 }
 
 // Ergonomic 5-Star Rolling WFH Task Chair (Clickable Seated Desk View!)
-export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S', seatId = null) {
+export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S', seatId = null, seatLabel = 'WFH Ergonomic Chair', seatNote = 'Check Desk & Monitor View') {
   const dir = faceDir === 'S' ? 1 : -1;
   sb.contactAO(cx - 0.24, cz - 0.24, cx + 0.24, cz + 0.24, 0.05);
 
@@ -119,24 +119,25 @@ export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S', seatId = nu
   const backMesh = sb.pillBox(cx - 0.22, 0.54, bz - 0.035, cx + 0.22, 0.98, bz + 0.035, {
     tex: 'linen', col: meshCol, r: 0.06, bevTop: 0.02, rough: 0.86,
   });
+  const hitMeshes = [seatMesh, backMesh];
   for (const side of [-0.25, 0.25]) {
-    sb.tube([
+    hitMeshes.push(sb.tube([
       [cx + side, 0.46, cz],
       [cx + side, 0.65, cz - dir * 0.05],
       [cx + side, 0.66, cz + dir * 0.12],
-    ], 0.014, 12, 8, { col: 0x242528, rough: 0.36, metal: 0.55 });
+    ], 0.014, 12, 8, { col: 0x242528, rough: 0.36, metal: 0.55 }));
   }
 
   if (seatId) {
     sb.registerSeat({
       id: seatId,
-      label: 'WFH Ergonomic Chair',
-      note: 'Check Desk & Monitor View',
+      label: seatLabel,
+      note: seatNote,
       localPos: [cx, cz],
       seatHeight: 1.12,
       yaw: faceDir === 'S' ? Math.PI : 0.0,
       pitch: -0.05,
-    }, [seatMesh, backMesh]);
+    }, hitMeshes);
   }
 }
 
@@ -169,9 +170,12 @@ export function addSculptedBed(sb, x0, z0, x1, z1, pal, throwCol, opts = {}) {
   const pR = sb.pillBox(midX + 0.04, 0.50, z0 + 0.18, midX + pw + 0.04, 0.63, z0 + 0.52, {
     tex: 'linen', col: 0xfbf9f4, r: 0.09, bevTop: 0.05, rough: 0.92,
   });
+  const bedHits = [mattress, throwMesh, pL, pR];
   if (opts.accentPillows) {
-    sb.sphere(midX - 0.22, 0.60, z0 + 0.56, 0.16, 0.11, 0.08, { tex: 'boucle', col: pal.pop2, rough: 0.92 });
-    sb.sphere(midX + 0.22, 0.60, z0 + 0.56, 0.16, 0.11, 0.08, { tex: 'boucle', col: pal.pop3, rough: 0.92 });
+    bedHits.push(
+      sb.sphere(midX - 0.22, 0.60, z0 + 0.56, 0.16, 0.11, 0.08, { tex: 'boucle', col: pal.pop2, rough: 0.92 }),
+      sb.sphere(midX + 0.22, 0.60, z0 + 0.56, 0.16, 0.11, 0.08, { tex: 'boucle', col: pal.pop3, rough: 0.92 }),
+    );
   }
 
   if (opts.seatId) {
@@ -183,7 +187,7 @@ export function addSculptedBed(sb, x0, z0, x1, z1, pal, throwCol, opts = {}) {
       seatHeight: 1.06,
       yaw: Math.PI, // Facing South toward foot of bed & bedroom AC!
       pitch: -0.02,
-    }, [mattress, throwMesh, pL, pR]);
+    }, bedHits);
   }
 }
 
@@ -391,7 +395,7 @@ export function addFreestandingFridge(sb, x0, z0, x1, z1, faceDir, tallH) {
     const fz = sb.furn(x0, 0.02, z0, x1, 0.61, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
     const back = sb.furn(x0, 0.61, z0 + doorTh, x1, h, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
     // Chilled backplate + glass shelves visible when doors swing open
-    sb.furn(x0 + 0.04, 0.65, z0 + doorTh - 0.005, x1 - 0.04, h - 0.05, z0 + doorTh + 0.015, { col: 0xeaf2f7, rough: 0.35, castShadow: false });
+    const backPlate = sb.furn(x0 + 0.04, 0.65, z0 + doorTh - 0.005, x1 - 0.04, h - 0.05, z0 + doorTh + 0.015, { col: 0xeaf2f7, rough: 0.35, castShadow: false });
     const lightMesh = sb.furn(x0 + 0.14, h - 0.07, z0 + doorTh - 0.012, x1 - 0.14, h - 0.045, z0 + doorTh + 0.01, {
       col: 0xe8f7ff, emis: 2.2, emisCol: 0xd8f2ff, castShadow: false,
     });
@@ -400,10 +404,11 @@ export function addFreestandingFridge(sb, x0, z0, x1, z1, faceDir, tallH) {
       const sg = new THREE.BoxGeometry(w - 0.09, 0.012, 0.05);
       const sm = sb.addMesh(sg, shelfMat, { castShadow: false });
       sm.position.set(gx((x0 + x1) * 0.5), sy, gz(z0 + doorTh + 0.01));
+      hitMeshes.push(sm);
     }
     // Freezer handle
-    sb.furn(x0 + 0.14, 0.52, z0 - 0.022, x1 - 0.14, 0.54, z0, { col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
-    hitMeshes.push(fz, back);
+    const fzHandle = sb.furn(x0 + 0.14, 0.52, z0 - 0.022, x1 - 0.14, 0.54, z0, { col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
+    hitMeshes.push(fz, back, backPlate, fzHandle);
 
     // Left & Right Hinged French Doors (swing cleanly outward North-West & North-East!)
     const leafW = w * 0.5 - 0.006;
@@ -443,13 +448,13 @@ export function addFreestandingFridge(sb, x0, z0, x1, z1, faceDir, tallH) {
     // Parallel Galley orientation: facing East (+X)!
     const fz = sb.furn(x0, 0.02, z0, x1, 0.61, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
     const back = sb.furn(x0, 0.61, z0, x1 - doorTh, h, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
-    sb.furn(x1 - doorTh - 0.015, 0.65, z0 + 0.04, x1 - doorTh + 0.005, h - 0.05, z1 - 0.04, { col: 0xeaf2f7, rough: 0.35, castShadow: false });
+    const backPlate = sb.furn(x1 - doorTh - 0.015, 0.65, z0 + 0.04, x1 - doorTh + 0.005, h - 0.05, z1 - 0.04, { col: 0xeaf2f7, rough: 0.35, castShadow: false });
     const lightMesh = sb.furn(x1 - doorTh - 0.01, h - 0.07, z0 + 0.14, x1 - doorTh + 0.012, h - 0.045, z1 - 0.14, {
       col: 0xe8f7ff, emis: 2.2, emisCol: 0xd8f2ff, castShadow: false,
     });
     lightMesh.visible = false;
-    sb.furn(x1, 0.52, z0 + 0.14, x1 + 0.022, 0.54, z1 - 0.14, { col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
-    hitMeshes.push(fz, back);
+    const fzHandle = sb.furn(x1, 0.52, z0 + 0.14, x1 + 0.022, 0.54, z1 - 0.14, { col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
+    hitMeshes.push(fz, back, backPlate, fzHandle);
 
     const leafD = d * 0.5 - 0.006;
     const leafH = h - 0.625;
@@ -764,10 +769,10 @@ export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX =
     col: 0xf9f9f7, r: 0.025, bevTop: 0.014, rough: 0.24, clearcoat: 0.35, group: 'appliances',
   });
   const frontZ = dir > 0 ? z1 + 0.002 : z0 - 0.002;
-  sb.furn(cx - width * 0.44, y0 + 0.035, Math.min(frontZ, frontZ - dir * 0.012), cx + width * 0.44, y0 + 0.075, Math.max(frontZ, frontZ - dir * 0.012), {
+  const ventStrip = sb.furn(cx - width * 0.44, y0 + 0.035, Math.min(frontZ, frontZ - dir * 0.012), cx + width * 0.44, y0 + 0.075, Math.max(frontZ, frontZ - dir * 0.012), {
     col: 0x1c1e22, rough: 0.50, castShadow: false,
   });
-  sb.sphere(cx + (dir > 0 ? width * 0.38 : -width * 0.38), y0 + 0.095, frontZ, 0.007, 0.007, 0.007, {
+  const acLed = sb.sphere(cx + (dir > 0 ? width * 0.38 : -width * 0.38), y0 + 0.095, frontZ, 0.007, 0.007, 0.007, {
     col: 0x4ae090, emis: sb.state.interiorLights ? 1.8 : 0.2, castShadow: false,
   });
 
@@ -813,7 +818,8 @@ export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX =
       opacity: 0.45,
       unique: true,
     });
-    sb.addMesh(tubeGeo, airMat, { parent: airflowGroup, castShadow: false, receiveShadow: false });
+    const ribbon = sb.addMesh(tubeGeo, airMat, { parent: airflowGroup, castShadow: false, receiveShadow: false });
+    ribbon.userData.ignoreRaycast = true;
   }
 
   const id = acId || `ac_${Math.round(cx * 10)}_${Math.round(cz * 10)}`;
@@ -828,7 +834,7 @@ export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX =
     open: false,
     progress: 0,
     flowPhase: 0,
-  }, [body, louverMesh]);
+  }, [body, louverMesh, ventStrip, acLed]);
 
   sb.meta.acUnits.push({ id, label: acLabel, cx, cz, y0, y1, faceDir, width });
 }
@@ -867,8 +873,8 @@ export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.
   if (!sb.state.showFans || sb.state.wallHeightMode !== 'full') return;
   const yCeil = 2.58;
 
-  sb.cylinder(lcx, yCeil - 0.065, lcz, yCeil, 0.058, 0.068, 18, { col: 0xf4f3ef, rough: 0.30, castShadow: false });
-  sb.cylinder(lcx, yCeil - 0.165, lcz, yCeil - 0.055, 0.015, 0.015, 12, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
+  const canopy = sb.cylinder(lcx, yCeil - 0.065, lcz, yCeil, 0.058, 0.068, 18, { col: 0xf4f3ef, rough: 0.30, castShadow: false });
+  const rod = sb.cylinder(lcx, yCeil - 0.165, lcz, yCeil - 0.055, 0.015, 0.015, 12, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
 
   const rotor = new THREE.Group();
   rotor.position.set(gx(lcx), yCeil - 0.195, gz(lcz));
@@ -926,7 +932,7 @@ export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.
     repeatY: 1.4,
   });
 
-  const hitMeshes = [hubMesh, domeMesh];
+  const hitMeshes = [canopy, rod, hubMesh, domeMesh];
   for (let k = 0; k < 3; k++) {
     const holder = new THREE.Group();
     holder.rotation.y = (k * Math.PI * 2) / 3;
@@ -1071,4 +1077,510 @@ export function addInductionHob(sb, x0, z0, x1, z1, yTop = 0.88) {
     const mesh = sb.addMesh(geo, sb.getMaterial({ col: 0x7b8089, rough: 0.35, metal: 0.65, doubleSide: true }), { castShadow: false, receiveShadow: false });
     mesh.position.set(gx(bx), yTop + 0.016, gz(bz));
   }
+}
+
+// =========================================================================
+// HIS & HERS INDIVIDUAL WFH ROOM FURNITURE (Interactive Electronic Standing Desks!)
+// =========================================================================
+
+// Iconic Herman Miller Aeron Ergonomic Chair (Graphite Pellicle Mesh + PostureFit SL + Arched Frame)
+export function addHermanMillerAeron(sb, cx, cz, faceDir = 'S', seatId = 'seat_wfh_his') {
+  const dir = faceDir === 'S' ? 1 : -1;
+  sb.contactAO(cx - 0.28, cz - 0.28, cx + 0.28, cz + 0.28, 0.05);
+
+  const graphiteFrame = { col: 0x2a2d32, rough: 0.34, metal: 0.62 };
+  const castAlum = { col: 0x3b3f46, rough: 0.28, metal: 0.78 };
+  const pellicleMesh = { col: 0x1e2024, tex: 'linen', rough: 0.88, opacity: 0.90 };
+  const armPadMat = { col: 0x222428, rough: 0.68 };
+
+  // 1. 5-Star Cast Aluminum Base + Twin-Wheel Casters
+  for (let i = 0; i < 5; i++) {
+    const a = (i * Math.PI * 2) / 5 + 0.22;
+    const ex = cx + Math.cos(a) * 0.30;
+    const ez = cz + Math.sin(a) * 0.30;
+    sb.tube([[cx, 0.11, cz], [cx + Math.cos(a) * 0.16, 0.088, cz + Math.sin(a) * 0.16], [ex, 0.062, ez]], 0.015, 10, 8, castAlum);
+    sb.cylinder(ex, 0.0, ez, 0.054, 0.025, 0.025, 12, { col: 0x151618, rough: 0.50 });
+  }
+  // Pneumatic cylinder + iconic under-seat tilt mechanism box
+  sb.cylinder(cx, 0.09, cz, 0.41, 0.024, 0.024, 14, { col: 0x222428, rough: 0.28, metal: 0.85 });
+  const tiltBox = sb.pillBox(cx - 0.11, 0.36, cz - 0.12, cx + 0.11, 0.435, cz + 0.10, { ...graphiteFrame, r: 0.022, bevTop: 0.008 });
+
+  // 2. Contoured Graphite Seat Frame Rim + Translucent Pellicle Mesh Pan
+  const seatRim = sb.pillBox(cx - 0.265, 0.435, cz - 0.235, cx + 0.265, 0.482, cz + 0.245, {
+    ...graphiteFrame, r: 0.10, bevTop: 0.018,
+  });
+  const seatMesh = sb.pillBox(cx - 0.225, 0.455, cz - 0.20, cx + 0.225, 0.494, cz + 0.205, {
+    ...pellicleMesh, r: 0.085, bevTop: 0.014,
+  });
+
+  // 3. Signature Arched Aeron Backrest Frame (continuous curved loop!) + Pellicle Mesh
+  const bz = cz - dir * 0.22;
+  const archPts = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps; // 0 = left base, 0.5 = top arch center, 1 = right base
+    const ang = Math.PI * (1 - t); // PI -> 0
+    const ax = cx + Math.cos(ang) * 0.245;
+    const ay = 0.52 + Math.sin(ang) * 0.52; // rises smoothly up to 1.04m
+    const curveBack = Math.sin(ang) * 0.055; // ergonomic lumbar-to-shoulder S-curve
+    const az = bz - dir * curveBack;
+    archPts.push([ax, ay, az]);
+  }
+  const backArch = sb.tube(archPts, 0.019, 28, 10, graphiteFrame);
+  // Lower horizontal backrest crossbar
+  const backBaseBar = sb.tube([[cx - 0.24, 0.52, bz], [cx, 0.51, bz - dir * 0.02], [cx + 0.24, 0.52, bz]], 0.016, 12, 8, graphiteFrame);
+  // Taut curved Pellicle mesh backrest inset
+  const backMesh = sb.pillBox(cx - 0.22, 0.54, bz - dir * 0.032 - 0.012, cx + 0.22, 1.00, bz - dir * 0.032 + 0.012, {
+    ...pellicleMesh, r: 0.12, bevTop: 0.010,
+  });
+
+  // 4. Iconic Rear Y-Frame Cast-Aluminum Spine & PostureFit SL Dual Lumbar Support Pads
+  const spineCenter = sb.tube([
+    [cx, 0.39, cz - dir * 0.08],
+    [cx, 0.44, bz - dir * 0.05],
+    [cx, 0.72, bz - dir * 0.085],
+  ], 0.018, 14, 10, castAlum);
+  const spineL = sb.tube([[cx, 0.70, bz - dir * 0.082], [cx - 0.14, 0.85, bz - dir * 0.068]], 0.012, 8, 8, castAlum);
+  const spineR = sb.tube([[cx, 0.70, bz - dir * 0.082], [cx + 0.14, 0.85, bz - dir * 0.068]], 0.012, 8, 8, castAlum);
+  const padL = sb.pillBox(cx - 0.14, 0.62, bz - dir * 0.064 - 0.014, cx - 0.025, 0.75, bz - dir * 0.064 + 0.014, { ...graphiteFrame, r: 0.025, bevTop: 0.008 });
+  const padR = sb.pillBox(cx + 0.025, 0.62, bz - dir * 0.064 - 0.014, cx + 0.14, 0.75, bz - dir * 0.064 + 0.014, { ...graphiteFrame, r: 0.025, bevTop: 0.008 });
+
+  // 5. Adjustable T-Armrests with Contoured Graphite Arm Pads
+  const hitMeshes = [tiltBox, seatRim, seatMesh, backArch, backBaseBar, backMesh, spineCenter, spineL, spineR, padL, padR];
+  for (const side of [-1, 1]) {
+    const ax = cx + side * 0.29;
+    hitMeshes.push(
+      sb.tube([[cx + side * 0.20, 0.43, cz - dir * 0.08], [ax, 0.46, cz - dir * 0.08], [ax, 0.66, cz - dir * 0.04]], 0.013, 12, 8, castAlum),
+      sb.pillBox(ax - 0.042, 0.655, cz - 0.13, ax + 0.042, 0.688, cz + 0.11, { ...armPadMat, r: 0.026, bevTop: 0.010 }),
+    );
+  }
+
+  if (seatId) {
+    sb.registerSeat({
+      id: seatId,
+      label: 'Herman Miller Aeron',
+      note: 'His Dual-27" + MacBook Pro View',
+      localPos: [cx, cz],
+      seatHeight: 1.12,
+      yaw: faceDir === 'S' ? Math.PI : 0.0,
+      pitch: -0.05,
+    }, hitMeshes);
+  }
+}
+
+// Modern Mid-Tower Workstation PC on a Ventilated Walnut & Steel Side Stand (Fractal North Japandi-Tech Style!)
+export function addWorkstationPC(sb, cx, cz, faceDir = 'N', pal) {
+  const dir = faceDir === 'N' ? -1 : 1; // front intake slats face into the room
+  sb.contactAO(cx - 0.18, cz - 0.27, cx + 0.18, cz + 0.27, 0.06);
+
+  // Low ventilated CPU side pedestal (keeps tower off the floor for clean airflow & mopping!)
+  const standMat = { col: 0x1e2024, rough: 0.36, metal: 0.72 };
+  for (const [dx, dz] of [[-0.145, -0.235], [0.145, -0.235], [-0.145, 0.235], [0.145, 0.235]]) {
+    sb.cylinder(cx + dx, 0.0, cz + dz, 0.10, 0.012, 0.012, 10, standMat);
+  }
+  sb.pillBox(cx - 0.17, 0.095, cz - 0.26, cx + 0.17, 0.122, cz + 0.26, { tex: 'veneer', col: pal.woodDark, r: 0.016, bevTop: 0.005, rough: 0.40 });
+
+  // Mid-Tower Chassis (0.23m W x 0.47m H x 0.45m D, y = 0.122..0.592)
+  const x0 = cx - 0.115, x1 = cx + 0.115;
+  const z0 = cz - 0.225, z1 = cz + 0.225;
+  const y0 = 0.135, y1 = 0.605;
+  // Little machined feet under tower
+  for (const [fx, fz] of [[x0 + 0.03, z0 + 0.04], [x1 - 0.03, z0 + 0.04], [x0 + 0.03, z1 - 0.04], [x1 - 0.03, z1 - 0.04]]) {
+    sb.cylinder(fx, 0.122, fz, y0, 0.014, 0.016, 10, { col: pal.brass, rough: 0.24, metal: 0.85 });
+  }
+  // Solid matte-charcoal core recessed slightly on +X side for tempered glass view
+  sb.pillBox(x0, y0, z0, x1 - 0.012, y1, z1, { col: 0x1a1c20, r: 0.010, bevTop: 0.004, rough: 0.38, metal: 0.42 });
+  // Top perforated exhaust grille + brass power button / front USB-C IO
+  sb.furn(x0 + 0.025, y1 - 0.002, z0 + 0.04, x1 - 0.035, y1 + 0.006, z1 - 0.05, { col: 0x26282e, rough: 0.62, metal: 0.45, castShadow: false });
+  const frontZ = dir < 0 ? z0 : z1;
+  sb.cylinder(cx + 0.04, y1, frontZ - dir * 0.025, y1 + 0.008, 0.008, 0.008, 10, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
+  sb.sphere(cx + 0.07, y1 + 0.006, frontZ - dir * 0.025, 0.005, 0.005, 0.005, { col: 0xffd28a, emis: 2.0, emisCol: 0xffc46b, castShadow: false });
+
+  // Vertical Walnut Front Intake Slats (Japandi Fractal-North signature!)
+  for (let i = 0; i < 6; i++) {
+    const sx = x0 + 0.022 + i * ((0.23 - 0.044) / 5);
+    sb.furn(sx - 0.008, y0 + 0.018, frontZ + dir * 0.002, sx + 0.008, y1 - 0.018, frontZ + dir * 0.014, {
+      tex: 'veneer', col: pal.wood, rough: 0.44, castShadow: false,
+    });
+  }
+
+  // Tempered-Glass Right (+X) Side Panel showing subtle glowing workstation hardware inside!
+  const glassX = x1 - 0.002;
+  const gGeo = new THREE.PlaneGeometry(0.39, 0.41);
+  gGeo.rotateY(Math.PI / 2);
+  const gMesh = sb.addMesh(gGeo, sb.getGlassMaterial(0.26, 0x1e242c), { castShadow: false, receiveShadow: false });
+  gMesh.position.set(gx(glassX), (y0 + y1) * 0.5, gz(cz));
+  // Subtle interior GPU LED strip + CPU AIO pump ring + warm intake glow visible through glass
+  sb.furn(x1 - 0.014, y0 + 0.16, cz - 0.11, x1 - 0.006, y0 + 0.175, cz + 0.12, { col: 0xffb86c, emis: 1.65, emisCol: 0xffaa52, castShadow: false });
+  sb.discX(x1 - 0.010, y0 + 0.30, cz - dir * 0.03, 0.030, 'E', { col: 0x72dcff, emis: 1.45, emisCol: 0x60d4ff, castShadow: false });
+  sb.furn(x1 - 0.014, y0 + 0.27, cz + dir * 0.045, x1 - 0.007, y0 + 0.34, cz + dir * 0.056, { col: 0xfff0d4, emis: 1.1, emisCol: 0xffe0a8, castShadow: false });
+}
+
+// Helper: Build an angled open MacBook clamshell on a standing desk's moving topGroup
+function addOpenMacBook(sb, parentGroup, lx, yBase, lz, faceDir, {
+  width = 0.35,
+  depth = 0.24,
+  bodyCol = 0x2b2d31,
+  screenCol = 0x2c4b68,
+  screenEmis = 0x3b6891,
+  yawOffset = -0.26,
+  screenTargets = null,
+} = {}) {
+  const grp = new THREE.Group();
+  grp.position.set(gx(lx), yBase, gz(lz));
+  grp.rotation.y = faceDir === 'S' ? yawOffset : (Math.PI - yawOffset);
+  parentGroup.add(grp);
+
+  const bodyMat = sb.getMaterial({ col: bodyCol, rough: 0.26, metal: 0.82 });
+  const keyMat = sb.getMaterial({ col: 0x141518, rough: 0.55 });
+  const trackMat = sb.getMaterial({ col: bodyCol, rough: 0.20, metal: 0.78 });
+
+  // Aluminum base chassis
+  const baseH = width > 0.32 ? 0.013 : 0.009;
+  const base = sb.addMesh(new THREE.BoxGeometry(width, baseH, depth), bodyMat, { parent: grp });
+  base.position.set(0, baseH * 0.5, 0);
+
+  // Dark recessed keyboard well & Force Touch trackpad
+  const kb = sb.addMesh(new THREE.BoxGeometry(width * 0.84, 0.003, depth * 0.44), keyMat, { parent: grp, castShadow: false });
+  kb.position.set(0, baseH + 0.001, 0.018);
+  const tp = sb.addMesh(new THREE.BoxGeometry(width * 0.38, 0.002, depth * 0.28), trackMat, { parent: grp, castShadow: false });
+  tp.position.set(0, baseH + 0.001, -depth * 0.28);
+
+  // Open clamshell lid hinged at rear (+Z) edge, tilted back +0.28 rad (~106 deg open), screen facing -Z user!
+  const lidH = depth * 0.92;
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(0, baseH, depth * 0.48);
+  lidPivot.rotation.x = 0.28;
+  grp.add(lidPivot);
+
+  const lidShell = sb.addMesh(new THREE.BoxGeometry(width, lidH, 0.0055), bodyMat, { parent: lidPivot });
+  lidShell.position.set(0, lidH * 0.5, 0);
+
+  const screenMat = sb.getMaterial({
+    col: screenCol,
+    rough: 0.10,
+    metal: 0.10,
+    clearcoat: 0.90,
+    emis: 0.95,
+    emisCol: screenEmis,
+    unique: true,
+  });
+  const screenMesh = sb.addMesh(new THREE.BoxGeometry(width - 0.014, lidH - 0.016, 0.003), screenMat, { parent: lidPivot, castShadow: false });
+  screenMesh.position.set(0, lidH * 0.5 + 0.002, -0.0035);
+
+  if (screenTargets) screenTargets.push(screenMesh);
+  return { group: grp, lidShell, screenMesh, base };
+}
+
+// His Electronic Standing Desk (1.76m × 0.76m) + Dual 27" Monitors on Dual Monitor Arms + MacBook Pro!
+export function addHisStandingDesk(sb, cx, cz, faceDir = 'S', pal) {
+  const dir = faceDir === 'S' ? 1 : -1;
+  const w = 1.76, d = 0.76;
+  const x0 = cx - w * 0.5, x1 = cx + w * 0.5;
+  const z0 = cz - d * 0.5, z1 = cz + d * 0.5;
+  const backZ = dir > 0 ? z1 : z0;
+  const frontZ = dir > 0 ? z0 : z1;
+  const deskY = 0.74;
+  sb.contactAO(x0, z0, x1, z1, 0.10);
+
+  const frameMatOpts = { col: 0x1b1d21, rough: 0.34, metal: 0.74 };
+
+  // 1. Fixed Lower Dual-Motor T-Frame Steel Legs (always grounded on floor!)
+  const legXs = [x0 + 0.16, x1 - 0.16];
+  const deskHits = [];
+  for (const lx of legXs) {
+    sb.pillBox(lx - 0.036, 0.0, cz - 0.33, lx + 0.036, 0.030, cz + 0.33, { ...frameMatOpts, r: 0.016, bevTop: 0.005 });
+    deskHits.push(sb.furn(lx - 0.035, 0.030, cz - 0.035, lx + 0.035, 0.66, cz + 0.035, frameMatOpts));
+  }
+
+  // 2. Motorized Rising topGroup (Tabletop + Inner Telescopic Columns + Keypad + Dual Arms + Dual 27" + MacBook Pro!)
+  const topGroup = new THREE.Group();
+  sb.root.add(topGroup);
+
+  for (const lx of legXs) {
+    // Inner telescopic columns stay nested 6cm inside outer sleeves even at full +0.38m standing height!
+    deskHits.push(sb.furn(lx - 0.026, 0.22, cz - 0.026, lx + 0.026, deskY - 0.035, cz + 0.026, { ...frameMatOpts, parent: topGroup }));
+  }
+  // Under-desk dual-motor steel beam & rear cable management tray
+  deskHits.push(
+    sb.furn(x0 + 0.14, deskY - 0.072, cz - 0.03, x1 - 0.14, deskY - 0.035, cz + 0.03, { ...frameMatOpts, parent: topGroup }),
+    sb.furn(x0 + 0.30, deskY - 0.12, backZ - dir * 0.14, x1 - 0.30, deskY - 0.035, backZ - dir * 0.05, { col: 0x222428, rough: 0.45, metal: 0.60, parent: topGroup, castShadow: false }),
+  );
+
+  // Beveled Solid Oak/Walnut Tabletop
+  const tabletop = sb.pillBox(x0, deskY - 0.035, z0, x1, deskY, z1, {
+    tex: 'veneer', col: pal.wood, r: 0.026, bevTop: 0.008, rough: 0.34, parent: topGroup,
+  });
+  deskHits.push(tabletop);
+
+  // Digital Height Control Keypad under front right-hand edge (relative to seated user!)
+  const kpX = dir > 0 ? (x0 + 0.17) : (x1 - 0.17);
+  const kpZ0 = Math.min(frontZ, frontZ + dir * 0.06);
+  const kpZ1 = Math.max(frontZ, frontZ + dir * 0.06);
+  deskHits.push(
+    sb.pillBox(kpX - 0.07, deskY - 0.056, kpZ0 - dir * 0.012, kpX + 0.07, deskY - 0.034, kpZ1 - dir * 0.012, { col: 0x16181c, r: 0.008, rough: 0.30, parent: topGroup, castShadow: false }),
+    sb.furn(kpX - 0.035, deskY - 0.050, frontZ - dir * 0.015, kpX + 0.015, deskY - 0.040, frontZ - dir * 0.008, { col: 0x6ee7ff, emis: 1.9, emisCol: 0x4fd8ff, parent: topGroup, castShadow: false }),
+  );
+
+  // 3. Dual Articulated Gas-Spring Monitor Arms (mounted at back center-right of tabletop)
+  const armBaseX = cx + 0.14;
+  const clampZ = backZ - dir * 0.045;
+  sb.furn(armBaseX - 0.055, deskY - 0.042, clampZ - 0.04, armBaseX + 0.055, deskY + 0.026, clampZ + 0.04, { ...frameMatOpts, parent: topGroup });
+  sb.cylinder(armBaseX, deskY + 0.02, clampZ, deskY + 0.35, 0.019, 0.019, 14, { ...frameMatOpts, parent: topGroup });
+
+  // Dual 27" Monitors (true 27" 16:9 scale: 0.61m W × 0.36m H) ergonomically angled inward!
+  const monW = 0.61, monH = 0.36;
+  const monY = deskY + 0.34; // bottom at deskY+0.16 (0.90m sit / 1.28m stand), top at 1.26m sit / 1.64m stand
+  const monZ = backZ - dir * 0.16;
+  const leftMonX = cx - 0.17;
+  const rightMonX = cx + 0.45;
+
+  // Articulated left & right gas-spring arms reaching from pole to both VESA backs
+  sb.tube([
+    [armBaseX, deskY + 0.22, clampZ],
+    [armBaseX - 0.16, deskY + 0.30, backZ - dir * 0.06],
+    [leftMonX, monY, monZ + dir * 0.025],
+  ], 0.014, 14, 8, { ...frameMatOpts, parent: topGroup });
+  sb.tube([
+    [armBaseX, deskY + 0.22, clampZ],
+    [armBaseX + 0.16, deskY + 0.30, backZ - dir * 0.06],
+    [rightMonX, monY, monZ + dir * 0.025],
+  ], 0.014, 14, 8, { ...frameMatOpts, parent: topGroup });
+
+  const monitorTargets = [];
+  const monitorHits = [];
+  const monFrameMat = sb.getMaterial({ col: 0x16181c, rough: 0.26, metal: 0.45 });
+  const monBarMat = sb.getMaterial({ col: 0x202226, rough: 0.30, metal: 0.72 });
+
+  for (const [idx, [mx, toeIn]] of [[leftMonX, -0.15], [rightMonX, 0.15]].entries()) {
+    const mGrp = new THREE.Group();
+    mGrp.position.set(gx(mx), monY, gz(monZ));
+    mGrp.rotation.y = faceDir === 'S' ? toeIn : (Math.PI - toeIn);
+    topGroup.add(mGrp);
+
+    const chassis = sb.addMesh(new THREE.BoxGeometry(monW, monH, 0.022), monFrameMat, { parent: mGrp });
+    const vesa = sb.addMesh(new THREE.BoxGeometry(0.10, 0.10, 0.018), monBarMat, { parent: mGrp, castShadow: false });
+    vesa.position.set(0, 0, 0.016);
+
+    const scrMat = sb.getMaterial({
+      col: idx === 0 ? 0x233a54 : 0x2c4a52,
+      rough: 0.12,
+      metal: 0.10,
+      clearcoat: 0.85,
+      emis: 0.90,
+      emisCol: idx === 0 ? 0x36648f : 0x3b767c,
+      unique: true,
+    });
+    const screen = sb.addMesh(new THREE.BoxGeometry(monW - 0.018, monH - 0.020, 0.004), scrMat, { parent: mGrp, castShadow: false });
+    screen.position.set(0, 0.002, -0.012);
+
+    // Subtle LED monitor light bar atop the primary (left) 27" monitor!
+    if (idx === 0) {
+      const bar = sb.addMesh(new THREE.CylinderGeometry(0.010, 0.010, 0.42, 12), monBarMat, { parent: mGrp, castShadow: false });
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, monH * 0.5 + 0.014, -0.024);
+    }
+
+    monitorTargets.push(screen);
+    monitorHits.push(chassis, screen);
+  }
+
+  // 4. MacBook Pro 16" on the Table (West side next to side PC!) + Thunderbolt Dock
+  const mbp = addOpenMacBook(sb, topGroup, cx - 0.68, deskY, cz - dir * 0.02, faceDir, {
+    width: 0.35,
+    depth: 0.24,
+    bodyCol: 0x2a2c30, // Space Black aluminum
+    screenCol: 0x28415c,
+    screenEmis: 0x3c6996,
+    yawOffset: -0.30,
+    screenTargets: monitorTargets,
+  });
+  monitorHits.push(mbp.screenMesh, mbp.lidShell);
+  // Compact aluminum Thunderbolt 4 dock behind MacBook Pro
+  sb.pillBox(cx - 0.76, deskY, backZ - dir * 0.15, cx - 0.58, deskY + 0.028, backZ - dir * 0.07, {
+    col: 0x3a3d42, r: 0.008, rough: 0.26, metal: 0.82, parent: topGroup, castShadow: false,
+  });
+
+  // 5. Wool-Felt Desk Mat, 75% Mechanical Keyboard, Right-Hand Sculpted Mouse & Coffee Mug
+  const matCenterX = cx + 0.14;
+  const kbCenterX = matCenterX + (dir > 0 ? 0.06 : -0.06);
+  const mouseCenterX = matCenterX + (dir > 0 ? -0.24 : 0.24);
+  deskHits.push(
+    sb.pillBox(matCenterX - 0.42, deskY, frontZ + dir * 0.05, matCenterX + 0.42, deskY + 0.005, frontZ + dir * 0.37, {
+      col: 0x323438, tex: 'linen', r: 0.014, bevTop: 0.002, rough: 0.92, parent: topGroup, castShadow: false,
+    }),
+    sb.pillBox(kbCenterX - 0.16, deskY + 0.005, frontZ + dir * 0.13, kbCenterX + 0.16, deskY + 0.024, frontZ + dir * 0.26, {
+      col: 0x202226, r: 0.008, bevTop: 0.004, rough: 0.42, parent: topGroup, castShadow: false,
+    }),
+    sb.pillBox(mouseCenterX - 0.035, deskY + 0.005, frontZ + dir * 0.15, mouseCenterX + 0.035, deskY + 0.032, frontZ + dir * 0.26, {
+      col: 0x1e2024, r: 0.028, bevTop: 0.012, rough: 0.34, parent: topGroup, castShadow: false,
+    }),
+    sb.cylinder(cx + 0.72, deskY, frontZ + dir * 0.20, deskY + 0.092, 0.036, 0.038, 16, {
+      col: pal.pop1, rough: 0.32, clearcoat: 0.45, parent: topGroup, castShadow: false,
+    }),
+  );
+
+  // Register clickable motorized standing desk + clickable dual-27" & MacBook Pro screens!
+  sb.interactions.register({
+    id: 'desk_his',
+    type: 'desk',
+    label: 'His Standing Desk',
+    topGroup,
+    liftHeight: 0.38,
+    sitCm: 74,
+    standCm: 112,
+    open: false,
+    progress: 0,
+    isDoorGroup: false,
+  }, deskHits);
+
+  sb.interactions.register({
+    id: 'tv_his_monitors',
+    type: 'tv',
+    label: 'His Dual 27" Monitors + MacBook Pro',
+    targets: monitorTargets,
+    on: true,
+    onColor: 0x26425c,
+    offColor: 0x101216,
+    onEmissive: 0x396b94,
+    onIntensity: 0.90,
+  }, monitorHits);
+}
+
+// Her Simple Electronic Standing Desk (1.50m × 0.74m) + Single Large 32" Monitor + MacBook Air!
+export function addHerStandingDesk(sb, cx, cz, faceDir = 'N', pal) {
+  const dir = faceDir === 'S' ? 1 : -1;
+  const w = 1.50, d = 0.74;
+  const x0 = cx - w * 0.5, x1 = cx + w * 0.5;
+  const z0 = cz - d * 0.5, z1 = cz + d * 0.5;
+  const backZ = dir > 0 ? z1 : z0;
+  const frontZ = dir > 0 ? z0 : z1;
+  const deskY = 0.74;
+  sb.contactAO(x0, z0, x1, z1, 0.10);
+
+  // Warm-white powder-coated standing desk frame for an airy, calm Japandi feel!
+  const frameMatOpts = { col: 0xf1efe9, rough: 0.34, metal: 0.28 };
+  const legXs = [x0 + 0.15, x1 - 0.15];
+  const deskHits = [];
+
+  for (const lx of legXs) {
+    sb.pillBox(lx - 0.034, 0.0, cz - 0.31, lx + 0.034, 0.028, cz + 0.31, { ...frameMatOpts, r: 0.016, bevTop: 0.005 });
+    deskHits.push(sb.furn(lx - 0.033, 0.028, cz - 0.033, lx + 0.033, 0.66, cz + 0.033, frameMatOpts));
+  }
+
+  // Motorized Rising topGroup (Tabletop + Inner Columns + Keypad + 32" Monitor + MacBook Air + Lamp!)
+  const topGroup = new THREE.Group();
+  sb.root.add(topGroup);
+
+  for (const lx of legXs) {
+    deskHits.push(sb.furn(lx - 0.024, 0.22, cz - 0.024, lx + 0.024, deskY - 0.035, cz + 0.024, { ...frameMatOpts, parent: topGroup }));
+  }
+  deskHits.push(
+    sb.furn(x0 + 0.14, deskY - 0.068, cz - 0.028, x1 - 0.14, deskY - 0.035, cz + 0.028, { ...frameMatOpts, parent: topGroup }),
+  );
+
+  // Beveled Warm Oak Tabletop
+  const tabletop = sb.pillBox(x0, deskY - 0.035, z0, x1, deskY, z1, {
+    tex: 'veneer', col: pal.wood, r: 0.030, bevTop: 0.008, rough: 0.34, parent: topGroup,
+  });
+  deskHits.push(tabletop);
+
+  // Slim White Digital Height Keypad under front-right corner
+  const kpZ0 = Math.min(frontZ, frontZ + dir * 0.06);
+  const kpZ1 = Math.max(frontZ, frontZ + dir * 0.06);
+  deskHits.push(
+    sb.pillBox(x1 - 0.22, deskY - 0.054, kpZ0 - dir * 0.010, x1 - 0.09, deskY - 0.034, kpZ1 - dir * 0.010, { col: 0xf4f3ef, r: 0.008, rough: 0.32, parent: topGroup, castShadow: false }),
+    sb.furn(x1 - 0.19, deskY - 0.048, frontZ - dir * 0.013, x1 - 0.14, deskY - 0.039, frontZ - dir * 0.007, { col: 0xffe09c, emis: 1.7, emisCol: 0xffd278, parent: topGroup, castShadow: false }),
+  );
+
+  // Single Large 32" 4K Monitor (true 32" 16:9 scale: 0.72m W × 0.42m H) on Sleek Brushed-Silver Stand
+  const monX = cx + 0.14;
+  const monZ = backZ - dir * 0.14;
+  const monW = 0.72, monH = 0.42;
+  const monY = deskY + 0.36; // bottom at deskY+0.15 (0.89m sit / 1.27m stand), top at 1.31m sit / 1.69m stand
+
+  const silverAlum = { col: 0xd6d9de, rough: 0.22, metal: 0.86, parent: topGroup };
+  sb.pillBox(monX - 0.13, deskY, monZ - 0.09, monX + 0.13, deskY + 0.012, monZ + 0.09, { ...silverAlum, r: 0.014, bevTop: 0.003 });
+  sb.tube([[monX, deskY + 0.010, monZ + dir * 0.03], [monX, deskY + 0.18, monZ + dir * 0.045], [monX, monY, monZ + dir * 0.015]], 0.018, 12, 8, silverAlum);
+
+  const mGrp = new THREE.Group();
+  mGrp.position.set(gx(monX), monY, gz(monZ));
+  mGrp.rotation.y = faceDir === 'S' ? 0 : Math.PI;
+  topGroup.add(mGrp);
+
+  const monChassis = sb.addMesh(new THREE.BoxGeometry(monW, monH, 0.020), sb.getMaterial({ col: 0xe6e8ec, rough: 0.24, metal: 0.75 }), { parent: mGrp });
+  const monBezel = sb.addMesh(new THREE.BoxGeometry(monW - 0.008, monH - 0.008, 0.004), sb.getMaterial({ col: 0x16181c, rough: 0.20 }), { parent: mGrp, castShadow: false });
+  monBezel.position.set(0, 0, -0.010);
+
+  const mon32Mat = sb.getMaterial({
+    col: 0x62818c,
+    rough: 0.10,
+    metal: 0.08,
+    clearcoat: 0.88,
+    emis: 0.85,
+    emisCol: 0x82aeb8,
+    unique: true,
+  });
+  const mon32Screen = sb.addMesh(new THREE.BoxGeometry(monW - 0.022, monH - 0.024, 0.003), mon32Mat, { parent: mGrp, castShadow: false });
+  mon32Screen.position.set(0, 0.002, -0.0125);
+
+  // MacBook Air (Starlight / Silver ultra-slim clamshell) on the left side of the standing desk!
+  const screenTargets = [mon32Screen];
+  const mba = addOpenMacBook(sb, topGroup, cx - 0.44, deskY, cz - dir * 0.02, faceDir, {
+    width: 0.305,
+    depth: 0.215,
+    bodyCol: 0xdedad0, // Starlight / Silver aluminum
+    screenCol: 0x6b8a94,
+    screenEmis: 0x89b4be,
+    yawOffset: -0.24,
+    screenTargets,
+  });
+
+  // Minimal Cream Desk Pad, Slim White Keyboard & Mouse, Ceramic Matcha Mug & Petite Brass Desk Lamp
+  deskHits.push(
+    sb.pillBox(monX - 0.36, deskY, frontZ + dir * 0.06, monX + 0.36, deskY + 0.004, frontZ + dir * 0.36, {
+      col: 0xede6da, tex: 'linen', r: 0.016, bevTop: 0.002, rough: 0.88, parent: topGroup, castShadow: false,
+    }),
+    sb.pillBox(monX - 0.17, deskY + 0.004, frontZ + dir * 0.14, monX + 0.11, deskY + 0.016, frontZ + dir * 0.25, {
+      col: 0xf7f7f5, r: 0.008, bevTop: 0.003, rough: 0.32, parent: topGroup, castShadow: false,
+    }),
+    sb.pillBox(monX + 0.19, deskY + 0.004, frontZ + dir * 0.16, monX + 0.25, deskY + 0.024, frontZ + dir * 0.25, {
+      col: 0xf7f7f5, r: 0.024, bevTop: 0.010, rough: 0.24, clearcoat: 0.60, parent: topGroup, castShadow: false,
+    }),
+    sb.cylinder(cx + 0.58, deskY, frontZ + dir * 0.20, deskY + 0.082, 0.034, 0.037, 16, {
+      col: pal.pop2, rough: 0.32, clearcoat: 0.45, parent: topGroup, castShadow: false,
+    }),
+  );
+  // Petite warm brass minimalist dome lamp on far back-right corner
+  const lpx = x1 - 0.14, lpz = backZ - dir * 0.16;
+  sb.cylinder(lpx, deskY, lpz, deskY + 0.016, 0.055, 0.050, 16, { col: pal.brass, rough: 0.22, metal: 0.88, parent: topGroup, castShadow: false });
+  sb.cylinder(lpx, deskY + 0.016, lpz, deskY + 0.27, 0.008, 0.008, 10, { col: pal.brass, rough: 0.22, metal: 0.88, parent: topGroup, castShadow: false });
+  sb.lathe(lpx, lpz, [[0.105, deskY + 0.23], [0.090, deskY + 0.29], [0.025, deskY + 0.32]], 18, {
+    col: pal.brass, rough: 0.24, metal: 0.82, emis: sb.state.interiorLights ? 0.55 : 0.0, emisCol: 0xffe4a8, parent: topGroup, castShadow: false,
+  });
+
+  sb.interactions.register({
+    id: 'desk_her',
+    type: 'desk',
+    label: 'Her Standing Desk',
+    topGroup,
+    liftHeight: 0.38,
+    sitCm: 74,
+    standCm: 112,
+    open: false,
+    progress: 0,
+    isDoorGroup: false,
+  }, deskHits);
+
+  sb.interactions.register({
+    id: 'tv_her_monitor',
+    type: 'tv',
+    label: 'Her 32" Monitor + MacBook Air',
+    targets: screenTargets,
+    on: true,
+    onColor: 0x62818c,
+    offColor: 0x101216,
+    onEmissive: 0x82aeb8,
+    onIntensity: 0.85,
+  }, [monChassis, monBezel, mon32Screen, mba.screenMesh, mba.lidShell]);
 }
