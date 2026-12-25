@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { gx, gz } from './constants.js';
+import { InteractionRegistry } from './interactions.js';
 
 // =========================================================================
 // THREE.JS (WEBGL2) ARCHITECTURAL PBR STUDIO BUILDER
@@ -13,13 +14,25 @@ export class StudioBuilder {
     this.pal = palette;
     this.root = new THREE.Group();
     this.root.name = 'bto_unit_root';
+    this.interactions = new InteractionRegistry();
     this.floorMeshes = [];
     this.fanRotors = [];
     this.geometries = [];
     this.materials = [];
     this.clonedTextures = [];
     this.matCache = new Map();
-    this.wallSegments = []; // For Walk Mode gentle collision
+    this.wallSegments = [];
+    // Metadata recorded during build for automated architectural & ergonomics unit tests!
+    this.meta = {
+      ceilingFans: [],
+      ceilingLights: [],
+      acUnits: [],
+      doors: [],
+      seats: [],
+      fridgeBounds: null,
+      showerScreens: [],
+      toilets: [],
+    };
   }
 
   getWallMaxH(customMax) {
@@ -59,12 +72,13 @@ export class StudioBuilder {
       clearcoat = 0.0,
       doubleSide = false,
       envMapIntensity = 0.95,
+      unique = false,
     } = opts;
 
     const rx = Math.round(repeatX * 20) / 20;
     const ry = Math.round(repeatY * 20) / 20;
     const key = `${col}|${tex || ''}|${rough.toFixed(2)}|${metal.toFixed(2)}|${emis.toFixed(2)}|${emisCol ?? ''}|${opacity.toFixed(2)}|${rx}|${ry}|${clearcoat}|${doubleSide ? 1 : 0}`;
-    if (this.matCache.has(key)) return this.matCache.get(key);
+    if (!unique && this.matCache.has(key)) return this.matCache.get(key);
 
     const texEntry = tex && this.textures[tex] ? this._cloneScaledTex(this.textures[tex], rx, ry) : null;
     const matOpts = {
@@ -95,7 +109,7 @@ export class StudioBuilder {
       : new THREE.MeshStandardMaterial(matOpts);
 
     this.materials.push(mat);
-    this.matCache.set(key, mat);
+    if (!unique) this.matCache.set(key, mat);
     return mat;
   }
 
@@ -502,7 +516,170 @@ export class StudioBuilder {
     }
   }
 
-  // Architectural door leaf with subtle frame & lever handle
+  // Interactive Hinged Door Leaf (rotates smoothly around real jamb pivot!)
+  hingedDoor({
+    id,
+    label,
+    hingeX,
+    hingeZ,
+    freeX,
+    freeZ,
+    h,
+    col,
+    tex = 'veneer',
+    thick = 0.048,
+    openAngle = -1.45,
+    initiallyOpen = false,
+    handleCol = 0x202124,
+    isGlass = false,
+    frameCol = 0x222326,
+    isDoorGroup = true,
+  }) {
+    const maxH = this.getWallMaxH();
+    const dh = Math.min(h, maxH);
+    if (dh < 0.05) return null;
+
+    const dx = freeX - hingeX;
+    const dz = freeZ - hingeZ;
+    const isHoriz = Math.abs(dx) >= Math.abs(dz);
+    const span = Math.hypot(dx, dz);
+
+    const pivot = new THREE.Group();
+    pivot.position.set(gx(hingeX), 0, gz(hingeZ));
+    if (initiallyOpen) pivot.rotation.y = openAngle;
+    this.root.add(pivot);
+
+    const hitMeshes = [];
+    if (isGlass) {
+      const ft = 0.030;
+      const frameMat = this.getMaterial({ col: frameCol, rough: 0.32, metal: 0.70 });
+      const w = isHoriz ? span : ft;
+      const d = isHoriz ? ft : span;
+      const cx = dx * 0.5;
+      const cz = dz * 0.5;
+      // Top, bottom, hinge-side, free-side aluminum rails
+      const addPart = (bw, bh, bd, px, py, pz, mat) => {
+        const g = new THREE.BoxGeometry(bw, bh, bd);
+        const m = this.addMesh(g, mat, { parent: pivot, castShadow: !isGlass, receiveShadow: false });
+        m.position.set(px, py, pz);
+        hitMeshes.push(m);
+        return m;
+      };
+      addPart(w, ft, d, cx, ft * 0.5, cz, frameMat);
+      addPart(w, ft, d, cx, dh - ft * 0.5, cz, frameMat);
+      addPart(ft, dh, ft, isHoriz ? Math.sign(dx) * ft * 0.5 : 0, dh * 0.5, isHoriz ? 0 : Math.sign(dz) * ft * 0.5, frameMat);
+      addPart(ft, dh, ft, isHoriz ? dx - Math.sign(dx) * ft * 0.5 : 0, dh * 0.5, isHoriz ? 0 : dz - Math.sign(dz) * ft * 0.5, frameMat);
+      const glassGeo = new THREE.BoxGeometry(isHoriz ? Math.max(0.02, span - ft * 2) : 0.010, Math.max(0.02, dh - ft * 2), isHoriz ? 0.010 : Math.max(0.02, span - ft * 2));
+      const glassMesh = this.addMesh(glassGeo, this.getGlassMaterial(0.22, 0xe2f0f5), { parent: pivot, castShadow: false, receiveShadow: false });
+      glassMesh.position.set(cx, dh * 0.5, cz);
+      hitMeshes.push(glassMesh);
+    } else {
+      const w = isHoriz ? span : thick;
+      const d = isHoriz ? thick : span;
+      const leafGeo = new THREE.BoxGeometry(w, dh - 0.005, d);
+      const leafMat = this.getMaterial({ col, tex, rough: 0.46, repeatX: Math.max(0.5, span * 0.9), repeatY: Math.max(0.5, dh * 0.9) });
+      const leaf = this.addMesh(leafGeo, leafMat, { parent: pivot, name: 'doors' });
+      leaf.position.set(dx * 0.5, (dh + 0.005) * 0.5, dz * 0.5);
+      hitMeshes.push(leaf);
+
+      if (dh > 1.0) {
+        const handleMat = this.getMaterial({ col: handleCol, rough: 0.24, metal: 0.88 });
+        const hw = isHoriz ? 0.10 : 0.105;
+        const hd = isHoriz ? 0.105 : 0.10;
+        const hGeo = new THREE.BoxGeometry(hw, 0.026, hd);
+        const hMesh = this.addMesh(hGeo, handleMat, { parent: pivot, castShadow: false });
+        const frac = Math.max(0.12, (span - 0.11) / span);
+        hMesh.position.set(dx * frac, 0.99, dz * frac);
+        hitMeshes.push(hMesh);
+      }
+    }
+
+    const item = this.interactions.register({
+      id,
+      type: 'hinge',
+      label,
+      axis: 'y',
+      pivots: [{ group: pivot, closedAngle: 0, openAngle }],
+      open: Boolean(initiallyOpen),
+      progress: initiallyOpen ? 1 : 0,
+      isDoorGroup,
+    }, hitMeshes);
+
+    this.meta.doors.push({ id, label, hingeX, hingeZ, freeX, freeZ, span, openAngle });
+    return item;
+  }
+
+  // Interactive Sliding Glass Partition Panel (e.g., Glass Enclosed Kitchen Door)
+  slidingGlassDoor({ id, label, x, z0, z1, y0 = 0, y1 = 2.60, slideDeltaZ = -0.92, frameCol = 0x222326 }) {
+    const maxH = this.getWallMaxH();
+    const gy0 = Math.min(y0, maxH);
+    const gy1 = Math.min(y1, maxH);
+    if (gy1 <= gy0 + 0.05) return null;
+
+    const span = Math.abs(z1 - z0);
+    const gh = gy1 - gy0;
+    const ft = 0.032;
+    const group = new THREE.Group();
+    const closedPos = new THREE.Vector3(gx(x + 0.024), gy0, gz((z0 + z1) * 0.5));
+    const openPos = new THREE.Vector3(gx(x + 0.024), gy0, gz((z0 + z1) * 0.5 + slideDeltaZ));
+    group.position.copy(closedPos);
+    this.root.add(group);
+
+    const frameMat = this.getMaterial({ col: frameCol, rough: 0.32, metal: 0.72 });
+    const hitMeshes = [];
+    const addBar = (bw, bh, bd, py, pz) => {
+      const g = new THREE.BoxGeometry(bw, bh, bd);
+      const m = this.addMesh(g, frameMat, { parent: group, castShadow: false });
+      m.position.set(0, py, pz);
+      hitMeshes.push(m);
+    };
+    addBar(ft, ft, span, ft * 0.5, 0);
+    addBar(ft, ft, span, gh - ft * 0.5, 0);
+    addBar(ft, gh, ft, gh * 0.5, -span * 0.5 + ft * 0.5);
+    addBar(ft, gh, ft, gh * 0.5, span * 0.5 - ft * 0.5);
+    // Vertical slim pull handle on South edge of sliding door
+    if (gh > 1.0) {
+      addBar(0.055, 0.34, 0.024, 1.04, span * 0.5 - 0.08);
+    }
+    const glassGeo = new THREE.BoxGeometry(0.010, Math.max(0.02, gh - ft * 2), Math.max(0.02, span - ft * 2));
+    const glassMesh = this.addMesh(glassGeo, this.getGlassMaterial(0.20, 0xe4f0f5), { parent: group, castShadow: false, receiveShadow: false });
+    glassMesh.position.set(0, gh * 0.5, 0);
+    hitMeshes.push(glassMesh);
+
+    const item = this.interactions.register({
+      id,
+      type: 'slide',
+      label,
+      group,
+      closedPos,
+      openPos,
+      open: false,
+      progress: 0,
+      isDoorGroup: true,
+    }, hitMeshes);
+
+    this.meta.doors.push({ id, label, hingeX: x, hingeZ: z0, freeX: x, freeZ: z1, span, slideDeltaZ });
+    return item;
+  }
+
+  // Register a clickable seat/recline zone (Sofa, Chairs, Beds, Toilet Bowls, Benches)
+  registerSeat({ id, label, note = '', localPos, seatHeight = 1.10, yaw = 0, pitch = -0.04, linkedLidId = null }, hitMeshes = []) {
+    const item = this.interactions.register({
+      id,
+      type: 'seat',
+      label,
+      note,
+      localPos,
+      seatHeight,
+      yaw,
+      pitch,
+      linkedLidId,
+    }, hitMeshes);
+    this.meta.seats.push({ id, label, localPos, seatHeight, yaw, pitch, linkedLidId });
+    return item;
+  }
+
+  // Legacy static door helper (kept for backwards compatibility)
   door(x0, z0, x1, z1, h, col, handleAtEnd = true) {
     const maxH = this.getWallMaxH();
     const dh = Math.min(h, maxH);

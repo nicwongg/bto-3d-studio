@@ -51,11 +51,24 @@
       <!-- Projected Room Labels Layer -->
       <div id="labels-layer" class="labels-layer"></div>
 
+      <!-- Interactive Hover Tooltip & Brief Action Toast -->
+      <div id="interact-tooltip" class="interact-tooltip hidden" role="status" aria-live="polite"></div>
+      <div id="action-toast" class="action-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Seated Sightline Mode HUD -->
+      <div id="seat-hud" class="seat-hud hidden">
+        <div class="walk-banner">
+          <span id="seat-pill" class="seat-pill">Seated · 1.08m</span>
+          <span id="seat-hint" class="walk-hint">Drag to look 360° · Click TV / AC / Doors · <strong>Esc</strong> or <strong>Space</strong> to stand up</span>
+          <button id="stand-up-btn" class="walk-exit" type="button">Stand Up</button>
+        </div>
+      </div>
+
       <!-- Walk Mode Overlay Banner & Mobile Touch D-Pad -->
       <div id="walk-hud" class="walk-hud hidden">
         <div class="walk-banner">
           <span class="walk-pill">Eye-Level Walk · 1.58m</span>
-          <span class="walk-hint">Drag to look · <strong>WASD</strong> / Arrows to walk · Click floor to move · <strong>Esc</strong> to exit</span>
+          <span class="walk-hint">Drag to look · <strong>WASD</strong> to walk · Click doors, seats &amp; appliances · <strong>Esc</strong> to exit</span>
           <button id="exit-walk-btn" class="walk-exit" type="button">Exit Walk</button>
         </div>
         <div class="walk-pad" aria-label="Touch walk controls">
@@ -89,11 +102,12 @@
             <input id="sun-slider" type="range" min="0" max="100" value="18" />
           </label>
           <span class="bar-sep"></span>
+          <button id="doors-toggle" class="pill-btn" type="button" title="Open or close all doors and fridge to check swing clearances">Doors</button>
           <button id="fans-toggle" class="pill-btn" type="button">Fans</button>
           <button id="lights-toggle" class="pill-btn" type="button">Lights</button>
           <button id="shadows-toggle" class="pill-btn" type="button">Shadows</button>
           <button id="labels-toggle" class="pill-btn" type="button">Labels</button>
-          <span id="nav-hint" class="nav-hint">Drag: Orbit · Right-drag: Pan · Scroll: Zoom</span>
+          <span id="nav-hint" class="nav-hint">Click doors, seats &amp; appliances · Drag: Orbit</span>
         </div>
       </div>
 

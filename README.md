@@ -12,6 +12,10 @@ An interactive **Three.js (WebGL2)** architectural renovation planner for a Sing
   - 6 Popular Singapore Interior Themes (Japandi Color Pop, Muji / Scandi, Modern Luxury, Wabi-Sabi, Mid-Century Modern, Urban Industrial)
   - System-4 vs. System-5 (Dual Living/Dining) Aircon toggle
   - Gently spinning low-profile solid-oak DC Ceiling Fans (w/ built-in LED) & 4 Fan-Safe Ceiling Lighting options
+- **Interactive 3D Flat (3 Tiers)**:
+  - **Tier 1 (Doors & Appliances)**: Click any room door, concealed bomb shelter door, sliding glass kitchen door, wardrobe doors, French-door fridge (with chilled interior auto-light), stacked washer/dryer porthole doors, toilet lids, or use the **Doors** quick toggle.
+  - **Tier 2 (Seated Sightline Mode)**: Click the L-sofa, chaise, dining chairs, WFH chairs, beds, shoe bench, window bench, or toilets (auto-lifting lid) to sit at realistic eye level and inspect TV sightlines, desk ergonomics, and knee legroom (`Esc` / `Space` to stand up).
+  - **Tier 3 (Live Appliances & Lighting)**: Launch the autonomous LiDAR Robo-Vac test run, cycle individual ceiling fan speeds (`Off → Gentle → Medium → Turbo`), preview motorized AC louvers & cool-airflow ribbons, toggle the 65" OLED TV ambient artwork, and switch bedside lamps, wall sconces, dining pendant, and mirror LEDs independently.
 - **Live SGD Renovation Budget Estimator & `.OBJ` Exporter**
 
 ## Local Development
@@ -20,8 +24,14 @@ npm install
 npm run dev
 ```
 
+## Automated Tests
+```bash
+npm test          # Vitest: budget calculator, spatial/ergonomic sanity & interaction integration tests
+npm run test:e2e  # Playwright headless Chromium WebGL2 end-to-end tests
+```
+
 ## Production Build & GitHub Pages
 ```bash
 npm run build
 ```
-Pushing to `main` automatically builds and deploys to GitHub Pages via `.github/workflows/deploy.yml`.
+Pushing to `main` automatically runs `npm test`, builds the app, and deploys to GitHub Pages via `.github/workflows/deploy.yml`.

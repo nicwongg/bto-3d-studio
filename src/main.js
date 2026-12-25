@@ -4,14 +4,17 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import './style.css';
 import {
-  W, L, gx, gz, lx, lz,
+  gx, gz, lx, lz,
   createInitialState, PRESETS, PALETTES, CAM_PRESETS, WALK_SPOTS,
 } from './scene/constants.js';
 import { buildTextureLibrary } from './textures.js';
 import { buildBTOUnit } from './scene/buildUnit.js';
+import { calculateBudget } from './scene/budget.js';
+import { isWalkablePoint } from './scene/walkability.js';
 
 // =========================================================================
-// RAIL GREEN · 4-ROOM HDB BTO — THREE.JS (WEBGL2) PBR & WALK STUDIO
+// RAIL GREEN · 4-ROOM HDB BTO — INTERACTIVE THREE.JS (WEBGL2) STUDIO
+// Orbit + First-Person Walk + Seated Sightlines + Tier 1–3 Interactions
 // =========================================================================
 
 const canvas = document.getElementById('glcanvas');
@@ -19,6 +22,10 @@ const viewportWrap = document.getElementById('viewport-wrap');
 const labelsLayer = document.getElementById('labels-layer');
 const compassSvg = document.getElementById('compass-svg');
 const walkHud = document.getElementById('walk-hud');
+const seatHud = document.getElementById('seat-hud');
+const seatPill = document.getElementById('seat-pill');
+const tooltipEl = document.getElementById('interact-tooltip');
+const toastEl = document.getElementById('action-toast');
 
 let renderer;
 try {
@@ -42,23 +49,23 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xebe6de);
 
-// PMREM HDRI Room Environment for genuine PBR reflections (glass, brass, titanium, quartz, oak!)
+// PMREM HDRI Room Environment for genuine PBR reflections
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
 scene.environment = envRT.texture;
 scene.environmentIntensity = 0.62;
 pmrem.dispose();
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.12, 120);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.10, 120);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.minDistance = 1.6;
+controls.minDistance = 1.4;
 controls.maxDistance = 26;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.target.set(0.1, 0.35, 0.2);
 
-// --- LIGHTING RIG (Dynamic ENE Sun + Hemisphere Bounce + 4 Warm Interior Point Lights) ---
+// --- LIGHTING RIG ---
 const hemiLight = new THREE.HemisphereLight(0xf3f7ff, 0x8d7e6b, 0.65);
 scene.add(hemiLight);
 
@@ -77,10 +84,10 @@ sunLight.shadow.normalBias = 0.025;
 scene.add(sunLight);
 
 const interiorLights = [
-  { pos: [gx(3.76), 1.98, gz(7.95)], dist: 7.5 },  // Dining & Brew Bar
-  { pos: [gx(6.85), 2.25, gz(11.05)], dist: 8.5 }, // Living Room
-  { pos: [gx(7.25), 2.10, gz(7.75)], dist: 6.5 },  // WFH Study
-  { pos: [gx(7.15), 2.10, gz(1.50)], dist: 7.2 },  // Main Bedroom
+  { pos: [gx(3.76), 1.98, gz(7.95)], dist: 7.5 },
+  { pos: [gx(6.85), 2.25, gz(11.05)], dist: 8.5 },
+  { pos: [gx(7.25), 2.10, gz(7.75)], dist: 6.5 },
+  { pos: [gx(7.15), 2.10, gz(1.50)], dist: 7.2 },
 ].map(({ pos, dist }) => {
   const pt = new THREE.PointLight(0xffe0ad, 1.4, dist, 1.5);
   pt.position.set(pos[0], pos[1], pos[2]);
@@ -88,7 +95,7 @@ const interiorLights = [
   return pt;
 });
 
-// Subtle floor teleport ring marker for Walk Mode
+// Walk Mode floor teleport destination marker
 const ringGeo = new THREE.RingGeometry(0.14, 0.21, 28);
 ringGeo.rotateX(-Math.PI / 2);
 const ringMat = new THREE.MeshBasicMaterial({ color: 0x2f6b56, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
@@ -96,15 +103,21 @@ const teleportRing = new THREE.Mesh(ringGeo, ringMat);
 teleportRing.visible = false;
 scene.add(teleportRing);
 
-// --- STATE & SCENE BUILD ---
+// --- STATE ---
 const state = createInitialState();
 const textures = buildTextureLibrary(renderer);
 let unitData = null;
 let labelEls = [];
 let activeCamName = 'dollhouse';
-
-// Smooth camera tween target for Orbit presets
 let camTween = null;
+let toastTimer = null;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+}
 
 function resolveCamPreset(name) {
   if (name === 'brew') {
@@ -146,7 +159,7 @@ function setOrbitPreset(name, instant = false) {
 }
 
 // =========================================================================
-// FIRST-PERSON EYE-LEVEL WALK MODE (WASD, Drag-to-Look, Click Floor to Move)
+// WALK MODE + SEATED SIGHTLINE MODE (Tier 2!)
 // =========================================================================
 const EYE_H = 1.58;
 const walk = {
@@ -154,29 +167,24 @@ const walk = {
   yaw: -2.18,
   pitch: -0.04,
   keys: new Set(),
-  dragging: false,
-  dragMoved: false,
-  lastX: 0,
-  lastY: 0,
   glideTarget: null,
 };
 
-const raycaster = new THREE.Raycaster();
-const ndc = new THREE.Vector2();
+const seatState = {
+  active: false,
+  item: null,
+  wasWalking: false,
+  returnWallMode: 'cut',
+  savedCamPos: null,
+  savedTarget: null,
+  yaw: 0,
+  pitch: -0.04,
+  targetPos: new THREE.Vector3(),
+};
 
-function isWalkablePoint(localX, localZ) {
-  if (localX < 0.26 || localX > W - 0.26 || localZ < 0.26 || localZ > L - 0.26) return false;
-  // Exclude exterior void zones (NW outside Master Bath/AC ledge, SW outside Kitchen/Foyer, inside Bomb Shelter)
-  if (localX < 4.48 && localZ < 1.98) return false;
-  if (localX < 2.50 && localZ < 5.05) return false;
-  if (localX < 1.62 && localZ > 9.48) return false;
-  if (localX > 1.50 && localX < 4.45 && localZ > 11.08) return false; // Bomb Shelter interior
-  return true;
-}
-
-function applyWalkCamera() {
-  camera.position.copy(walk.pos);
-  const euler = new THREE.Euler(walk.pitch, walk.yaw, 0, 'YXZ');
+function applyFirstPersonCamera(pos, yaw, pitch) {
+  camera.position.copy(pos);
+  const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
   camera.quaternion.setFromEuler(euler);
 }
 
@@ -187,11 +195,12 @@ function jumpWalkToRoom(roomName) {
   walk.pitch = spot.pitch;
   walk.glideTarget = null;
   activeCamName = roomName;
-  applyWalkCamera();
+  applyFirstPersonCamera(walk.pos, walk.yaw, walk.pitch);
   syncCamButtons();
 }
 
 function enterWalkMode(roomName = 'dollhouse') {
+  if (seatState.active) standUp(false);
   state.walkMode = true;
   if (state.wallHeightMode !== 'full') {
     state.wallHeightMode = 'full';
@@ -208,6 +217,7 @@ function enterWalkMode(roomName = 'dollhouse') {
 }
 
 function exitWalkMode(returnPreset = 'dollhouse') {
+  if (seatState.active) standUp(false);
   if (!state.walkMode) return;
   state.walkMode = false;
   walk.keys.clear();
@@ -222,48 +232,203 @@ function exitWalkMode(returnPreset = 'dollhouse') {
   syncUI();
 }
 
-canvas.addEventListener('pointerdown', (e) => {
-  if (!state.walkMode) {
-    camTween = null; // User took manual orbit control
-    return;
+function enterSeatMode(seatItem) {
+  if (!seatState.active) {
+    seatState.wasWalking = state.walkMode;
+    seatState.returnWallMode = state.wallHeightMode;
+    seatState.savedCamPos = camera.position.clone();
+    seatState.savedTarget = controls.target.clone();
   }
-  walk.dragging = true;
-  walk.dragMoved = false;
-  walk.lastX = e.clientX;
-  walk.lastY = e.clientY;
-  canvas.setPointerCapture(e.pointerId);
+  seatState.active = true;
+  seatState.item = seatItem;
+  seatState.yaw = seatItem.yaw;
+  seatState.pitch = seatItem.pitch ?? -0.04;
+  seatState.targetPos.set(gx(seatItem.localPos[0]), seatItem.seatHeight, gz(seatItem.localPos[1]));
+
+  // Ensure Full 2.6m interior walls & ceiling when sitting for true sightlines!
+  if (state.wallHeightMode !== 'full') {
+    const reopenLidId = seatItem.linkedLidId;
+    state.wallHeightMode = 'full';
+    rebuildUnit();
+    if (reopenLidId) {
+      const lid = unitData.interactions.get(reopenLidId);
+      if (lid) lid.open = true;
+    }
+    unitData.interactions.activeSeatId = seatItem.id;
+  }
+
+  controls.enabled = false;
+  camTween = null;
+  walk.glideTarget = null;
+  teleportRing.visible = false;
+  camera.fov = 58;
+  camera.updateProjectionMatrix();
+  applyFirstPersonCamera(seatState.targetPos, seatState.yaw, seatState.pitch);
+
+  walkHud.classList.add('hidden');
+  seatHud.classList.remove('hidden');
+  seatPill.textContent = `Seated: ${seatItem.label} · ${seatItem.seatHeight.toFixed(2)}m`;
+  showToast(`Seated on ${seatItem.label}${seatItem.note ? ` — ${seatItem.note}` : ''}`);
+  syncUI();
+}
+
+function standUp(restoreCamera = true) {
+  if (!seatState.active) return;
+  const wasWalking = seatState.wasWalking;
+  const seat = seatState.item;
+  seatState.active = false;
+  seatState.item = null;
+  if (unitData) unitData.interactions.clearSeat();
+  seatHud.classList.add('hidden');
+
+  if (!restoreCamera) return;
+
+  if (wasWalking) {
+    state.walkMode = true;
+    walk.pos.set(gx(seat.localPos[0]), EYE_H, gz(seat.localPos[1]));
+    walk.yaw = seatState.yaw;
+    walk.pitch = -0.04;
+    camera.fov = 60;
+    camera.updateProjectionMatrix();
+    applyFirstPersonCamera(walk.pos, walk.yaw, walk.pitch);
+    walkHud.classList.remove('hidden');
+  } else {
+    state.walkMode = false;
+    controls.enabled = true;
+    camera.fov = 42;
+    camera.updateProjectionMatrix();
+    if (seatState.savedCamPos && seatState.savedTarget) {
+      camTween = {
+        startPos: camera.position.clone(),
+        endPos: seatState.savedCamPos.clone(),
+        startLook: camera.position.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)),
+        endLook: seatState.savedTarget.clone(),
+        t: 0,
+      };
+    } else {
+      setOrbitPreset(activeCamName, false);
+    }
+  }
+  showToast('Stood up');
+  syncUI();
+}
+
+// =========================================================================
+// UNIFIED POINTER RAYCASTING (Hover Tooltip + Short-Click Trigger + Drag Look)
+// =========================================================================
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const pointer = { down: false, button: 0, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false };
+
+function raycastInteract(clientX, clientY) {
+  if (!unitData) return null;
+  const rect = canvas.getBoundingClientRect();
+  ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(unitData.interactions.hitMeshes, false);
+  for (const h of hits) {
+    const id = h.object?.userData?.interactId;
+    if (id && unitData.interactions.get(id)) return { id, hit: h };
+  }
+  return null;
+}
+
+function triggerInteractive(id) {
+  if (!unitData) return null;
+  const res = unitData.interactions.trigger(id, { onSit: enterSeatMode });
+  if (!res) return null;
+  const { action, item } = res;
+  if (action === 'opened') showToast(`Opened ${item.label}`);
+  else if (action === 'closed') showToast(`Closed ${item.label}`);
+  else if (action === 'fan_speed') showToast(`${item.label} → ${res.speedName}`);
+  else if (action === 'ac_on') showToast(`${item.label} Airflow ON`);
+  else if (action === 'ac_off') showToast(`${item.label} Airflow OFF`);
+  else if (action === 'lit') showToast(`${item.label} ON`);
+  else if (action === 'off') showToast(`${item.label} OFF`);
+  else if (action === 'cleaning') showToast('Robo-Vac started Living & Dining test run');
+  else if (action === 'returning') showToast('Robo-Vac returning to dock');
+  syncUI();
+  return res;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  pointer.down = true;
+  pointer.button = e.button;
+  pointer.startX = e.clientX;
+  pointer.startY = e.clientY;
+  pointer.lastX = e.clientX;
+  pointer.lastY = e.clientY;
+  pointer.moved = false;
+  if (!state.walkMode && !seatState.active) camTween = null;
+  if (state.walkMode || seatState.active) canvas.setPointerCapture(e.pointerId);
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (!state.walkMode) return;
-  if (walk.dragging) {
-    const dx = e.clientX - walk.lastX;
-    const dy = e.clientY - walk.lastY;
-    if (Math.hypot(dx, dy) > 3) walk.dragMoved = true;
-    walk.lastX = e.clientX;
-    walk.lastY = e.clientY;
-    walk.yaw -= dx * 0.0045;
-    walk.pitch = Math.max(-0.95, Math.min(0.95, walk.pitch - dy * 0.0040));
-    applyWalkCamera();
-  } else if (unitData) {
-    const rect = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(unitData.floorMeshes, false);
-    if (hits.length > 0 && isWalkablePoint(lx(hits[0].point.x), lz(hits[0].point.z))) {
-      teleportRing.position.set(hits[0].point.x, 0.025, hits[0].point.z);
-      teleportRing.visible = true;
-    } else {
-      teleportRing.visible = false;
+  const rect = canvas.getBoundingClientRect();
+  if (pointer.down) {
+    const totalDrift = Math.hypot(e.clientX - pointer.startX, e.clientY - pointer.startY);
+    if (totalDrift > 4) pointer.moved = true;
+    const dx = e.clientX - pointer.lastX;
+    const dy = e.clientY - pointer.lastY;
+    pointer.lastX = e.clientX;
+    pointer.lastY = e.clientY;
+
+    if (seatState.active) {
+      seatState.yaw -= dx * 0.0045;
+      seatState.pitch = Math.max(-0.85, Math.min(0.85, seatState.pitch - dy * 0.0040));
+      applyFirstPersonCamera(seatState.targetPos, seatState.yaw, seatState.pitch);
+    } else if (state.walkMode) {
+      walk.yaw -= dx * 0.0045;
+      walk.pitch = Math.max(-0.95, Math.min(0.95, walk.pitch - dy * 0.0040));
+      applyFirstPersonCamera(walk.pos, walk.yaw, walk.pitch);
+    }
+    tooltipEl.classList.add('hidden');
+    return;
+  }
+
+  // Hover inspection (works in Orbit, Walk, AND Seated Mode!)
+  const hit = raycastInteract(e.clientX, e.clientY);
+  if (hit) {
+    const tip = unitData.interactions.getTooltip(hit.id);
+    tooltipEl.textContent = tip;
+    tooltipEl.classList.remove('hidden');
+    const localX = Math.min(rect.width - 220, Math.max(8, e.clientX - rect.left));
+    const localY = Math.max(42, e.clientY - rect.top);
+    tooltipEl.style.left = `${localX}px`;
+    tooltipEl.style.top = `${localY}px`;
+    viewportWrap.classList.add('is-hovering');
+    teleportRing.visible = false;
+  } else {
+    tooltipEl.classList.add('hidden');
+    viewportWrap.classList.remove('is-hovering');
+    if (state.walkMode && !seatState.active && unitData) {
+      ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(unitData.floorMeshes, false);
+      if (hits.length > 0 && isWalkablePoint(lx(hits[0].point.x), lz(hits[0].point.z))) {
+        teleportRing.position.set(hits[0].point.x, 0.025, hits[0].point.z);
+        teleportRing.visible = true;
+      } else {
+        teleportRing.visible = false;
+      }
     }
   }
 });
 
 canvas.addEventListener('pointerup', (e) => {
-  if (!state.walkMode) return;
-  const wasClick = walk.dragging && !walk.dragMoved;
-  walk.dragging = false;
-  if (wasClick && unitData) {
+  const isShortClick = pointer.down && !pointer.moved && pointer.button === 0;
+  pointer.down = false;
+  if (!isShortClick) return;
+
+  // 1. Check interactive object click first (doors, fridge, seats, robo-vac, fans, AC, lamps, TV!)
+  const hit = raycastInteract(e.clientX, e.clientY);
+  if (hit) {
+    triggerInteractive(hit.id);
+    return;
+  }
+
+  // 2. Otherwise in Walk Mode (standing), glide smoothly to clicked floor location
+  if (state.walkMode && !seatState.active && unitData) {
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -277,7 +442,17 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 
+canvas.addEventListener('pointerleave', () => {
+  tooltipEl.classList.add('hidden');
+  viewportWrap.classList.remove('is-hovering');
+});
+
 window.addEventListener('keydown', (e) => {
+  if (seatState.active && (e.key === 'Escape' || e.key === ' ')) {
+    e.preventDefault();
+    standUp(true);
+    return;
+  }
   if (!state.walkMode) return;
   if (e.key === 'Escape') { exitWalkMode('dollhouse'); return; }
   const k = e.key.toLowerCase();
@@ -304,7 +479,7 @@ document.querySelectorAll('.pad-btn').forEach((btn) => {
 });
 
 // =========================================================================
-// REBUILD SCENE & PROJECTED ROOM LABELS
+// REBUILD SCENE & BUDGET
 // =========================================================================
 function rebuildUnit() {
   if (unitData) {
@@ -324,7 +499,15 @@ function rebuildUnit() {
     return { el, ...item };
   });
 
-  updateBudgetEstimator();
+  updateBudgetUI();
+}
+
+function updateBudgetUI() {
+  const b = calculateBudget(state);
+  document.getElementById('budget-total').textContent = b.totalText;
+  document.getElementById('budget-breakdown').innerHTML = b.items.map((x) =>
+    `<div class="budget-row"><span>${x.label}</span><span class="mono">${x.max === 0 ? '$0' : `$${x.min.toFixed(1)}k–$${x.max.toFixed(1)}k`}</span></div>`,
+  ).join('');
 }
 
 // =========================================================================
@@ -357,7 +540,6 @@ function updateSunEnvironment() {
   const bgCol = dayBg.clone().lerp(nightBg, night * 0.88);
   scene.background = bgCol;
 
-  // Keep studio ground backdrop seamlessly harmonized with theme & evening mood
   const groundMesh = unitData?.root?.getObjectByName('studio_ground');
   if (groundMesh && groundMesh.material) {
     groundMesh.material.color.copy(bgCol).multiplyScalar(isDark ? 1.05 : 0.99);
@@ -392,15 +574,18 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, clock.getDelta());
 
-  // 1. Gently spin DC solid-oak ceiling fans in real time!
-  if (unitData && state.showFans && state.spinFans && state.wallHeightMode === 'full') {
-    for (const rotor of unitData.fanRotors) {
-      rotor.rotation.y += dt * 1.35;
-    }
+  // 1. Advance all interactive hinges, sliding doors, fans, AC louvers/airflow & autonomous Robo-Vac!
+  if (unitData) {
+    unitData.interactions.update(dt, state.showFans && state.spinFans && state.wallHeightMode === 'full');
   }
 
-  // 2. Camera updates (Walk Mode vs Smooth Orbit)
-  if (state.walkMode) {
+  // 2. Camera updates (Seated vs Walk vs Smooth Orbit)
+  if (seatState.active) {
+    camera.position.lerp(seatState.targetPos, Math.min(1, dt * 10));
+    const euler = new THREE.Euler(seatState.pitch, seatState.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(euler);
+    compassSvg.style.transform = `rotate(${(seatState.yaw * 180 / Math.PI).toFixed(1)}deg)`;
+  } else if (state.walkMode) {
     const speed = (walk.keys.has('shift') ? 3.2 : 1.95) * dt;
     const fwd = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
     const right = new THREE.Vector3(Math.cos(walk.yaw), 0, -Math.sin(walk.yaw));
@@ -417,7 +602,7 @@ function animate() {
       const nz = walk.pos.z + delta.z;
       if (isWalkablePoint(lx(nx), lz(walk.pos.z))) walk.pos.x = nx;
       if (isWalkablePoint(lx(walk.pos.x), lz(nz))) walk.pos.z = nz;
-      applyWalkCamera();
+      applyFirstPersonCamera(walk.pos, walk.yaw, walk.pitch);
     } else if (walk.glideTarget) {
       const dist = walk.pos.distanceTo(walk.glideTarget);
       if (dist < 0.04) {
@@ -426,7 +611,7 @@ function animate() {
       } else {
         walk.pos.lerp(walk.glideTarget, Math.min(1, dt * 7.5));
       }
-      applyWalkCamera();
+      applyFirstPersonCamera(walk.pos, walk.yaw, walk.pitch);
     }
     compassSvg.style.transform = `rotate(${(walk.yaw * 180 / Math.PI).toFixed(1)}deg)`;
   } else {
@@ -445,8 +630,8 @@ function animate() {
   updateSunEnvironment();
   renderer.render(scene, camera);
 
-  // 3. Project Room Labels cleanly
-  if (state.showLabels && !state.walkMode) {
+  // 3. Project Room Labels
+  if (state.showLabels && !state.walkMode && !seatState.active) {
     const rect = viewportWrap.getBoundingClientRect();
     for (const item of labelEls) {
       item.el.style.display = '';
@@ -464,78 +649,8 @@ function animate() {
 }
 
 // =========================================================================
-// BUDGET ESTIMATOR, .OBJ EXPORTER & UI SYNC
+// EXPORT & UI SYNC
 // =========================================================================
-function updateBudgetEstimator() {
-  const elTotal = document.getElementById('budget-total');
-  const elList = document.getElementById('budget-breakdown');
-  if (state.isBare) {
-    elTotal.textContent = '$0 (Handover)';
-    elList.innerHTML = '<div class="budget-row"><span>No-OCS Bare Handover</span><span class="mono">$0</span></div>';
-    return;
-  }
-  const items = [];
-  const floorMap = {
-    japandi:    ['No-OCS Honey-Oak Vinyl + Screed', 5.5, 7.2],
-    muji:       ['No-OCS Pale Birch Vinyl + Screed', 5.2, 6.8],
-    luxury:     ['No-OCS Large-Format Marble Tiles + Screed', 10.5, 14.0],
-    wabisabi:   ['No-OCS Seamless Microcement + Screed', 11.0, 15.0],
-    mcm:        ['No-OCS Teak Engineered Timber + Screed', 7.8, 10.5],
-    industrial: ['No-OCS Matte Concrete Tiles + Screed', 8.8, 11.8],
-  };
-  items.push(floorMap[state.style] || floorMap.japandi);
-  items.push(['No-OCS Full-Height Bed Doors (3) + Bath & Sanitary', 5.0, 6.8]);
-  items.push(state.dualLivingAC
-    ? ['System-5 Dual-Living Aircon (5 FCUs + Piping)', 6.0, 7.8]
-    : ['System-4 Inverter Aircon (4 FCUs + Trunking)', 4.2, 5.4]);
-  if (state.showFans) items.push(['DC Timber Ceiling Fans w/ LED (4×)', 1.4, 2.2]);
-
-  const lightBudget = {
-    fan_minimal: ['Electrical, Plumbing & Flush LEDs (No False Ceil)', 6.6, 8.8],
-    track:       ['Electrical, Plumbing & Surface Track (No False Ceil)', 7.2, 9.6],
-    cove:        ['Electrical, Plumbing & Indirect Wall Cove Pelmets', 8.6, 11.4],
-    recessed:    ['Electrical, Plumbing, False Ceiling & Recessed LEDs', 9.2, 12.2],
-  }[state.lightStyle] || ['Electrical, Plumbing & Flush LEDs (No False Ceil)', 6.6, 8.8];
-  items.push(state.style === 'wabisabi' ? ['Electrical, Plumbing & Limewash Plaster', lightBudget[1] + 0.8, lightBudget[2] + 1.2] : lightBudget);
-
-  let hackMin = 0, hackMax = 0;
-  if (state.bed3Wall !== 'solid') { hackMin += 1.5; hackMax += 2.3; }
-  if (state.bed2Wall === 'walkin') { hackMin += 1.4; hackMax += 2.2; }
-  if (hackMin > 0) items.push(['HDB Permit, Hacking & Make-Good', hackMin, hackMax]);
-  if (state.bed3Wall === 'half') items.push(['Half-Wall Plastering & Timber Ledge Cap', 0.9, 1.5]);
-  if (state.kitchenMode === 'glass') items.push(['Kitchen Glass Sliding Door', 2.4, 3.4]);
-
-  const kitBudget = {
-    island: ['Kitchen L-Shape + Peninsula + Dish Rack', 8.6, 11.4],
-    galley: ['Parallel Galley Kitchen + Spine + Dish Rack', 8.2, 10.8],
-    open:   ['Open L-Shape Kitchen + Dish Rack', 6.4, 8.6],
-    glass:  ['Wet L-Shape Kitchen + Dish Rack', 6.4, 8.6],
-  }[state.kitchenMode] || ['Kitchen Cabinets & Quartz Countertop', 6.8, 9.0];
-  items.push(kitBudget);
-
-  const brewBudget = {
-    drybar:       ['Coffee/Matcha Dry Bar + Bath-2 Tap + Vac Bay', 2.4, 3.4],
-    peninsula:    ['Foyer Shoe Bench Robo-Vac Bay + Sink Filter Tap', 0.8, 1.3],
-    living_niche: ['Living Sideboard Brew Nook + Floating Bean Ledges', 1.9, 2.8],
-  }[state.brewMode];
-  if (brewBudget) items.push(brewBudget);
-
-  items.push([
-    state.bed2Wall === 'walkin' ? 'Walk-In Wardrobe + Dual WFH Desk' : 'Master Wardrobe + Dual WFH Study Desk',
-    state.bed2Wall === 'walkin' ? 8.5 : 5.6,
-    state.bed2Wall === 'walkin' ? 11.4 : 7.4,
-  ]);
-  if (state.concealHS) items.push(['Bomb Shelter Fluted Wrap + Shoe Bench', 3.2, 4.5]);
-  items.push(['TV Console, Yard Window & Stacked W/D Tray', 2.6, 3.8]);
-
-  const minSum = Math.round(items.reduce((s, x) => s + x[1], 0));
-  const maxSum = Math.round(items.reduce((s, x) => s + x[2], 0));
-  elTotal.textContent = `$${minSum}k – $${maxSum}k`;
-  elList.innerHTML = items.map(([label, a, b]) =>
-    `<div class="budget-row"><span>${label}</span><span class="mono">$${a.toFixed(1)}k–$${b.toFixed(1)}k</span></div>`,
-  ).join('');
-}
-
 function exportOBJ() {
   if (!unitData) return;
   const exporter = new OBJExporter();
@@ -551,10 +666,10 @@ function exportOBJ() {
 
 function syncCamButtons() {
   document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.cam === activeCamName);
+    btn.classList.toggle('active', btn.dataset.cam === activeCamName && !seatState.active);
   });
   const walkBtn = document.getElementById('walk-toggle-btn');
-  walkBtn.classList.toggle('active', state.walkMode);
+  walkBtn.classList.toggle('active', state.walkMode && !seatState.active);
   document.getElementById('walk-btn-label').textContent = state.walkMode ? 'Exit Walk' : 'Walk';
 }
 
@@ -575,6 +690,8 @@ function syncUI() {
   document.getElementById('chk-ac2').checked = state.dualLivingAC;
   document.getElementById('chk-structural').checked = state.showStructural;
 
+  const anyDoorsOpen = unitData ? unitData.interactions.areAnyDoorsOpen() : false;
+  document.getElementById('doors-toggle').classList.toggle('active', anyDoorsOpen);
   document.getElementById('fans-toggle').classList.toggle('active', state.showFans && state.wallHeightMode === 'full');
   document.getElementById('lights-toggle').classList.toggle('active', state.interiorLights);
   document.getElementById('shadows-toggle').classList.toggle('active', state.showShadows);
@@ -583,9 +700,10 @@ function syncUI() {
 }
 
 // =========================================================================
-// EVENT LISTENERS
+// UI LISTENERS
 // =========================================================================
 document.querySelectorAll('.preset-btn').forEach((btn) => btn.addEventListener('click', () => {
+  if (seatState.active) standUp(false);
   const p = PRESETS[btn.dataset.preset];
   state.preset = btn.dataset.preset;
   state.bed3Wall = p.bed3Wall;
@@ -610,7 +728,7 @@ document.querySelectorAll('.seg-btn').forEach((btn) => btn.addEventListener('cli
   }
   syncUI();
   rebuildUnit();
-  if (btn.dataset.opt === 'brewMode' && activeCamName === 'brew' && !state.walkMode) setOrbitPreset('brew');
+  if (btn.dataset.opt === 'brewMode' && activeCamName === 'brew' && !state.walkMode && !seatState.active) setOrbitPreset('brew');
 }));
 
 document.querySelectorAll('.style-btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -622,6 +740,7 @@ document.querySelectorAll('.style-btn').forEach((btn) => btn.addEventListener('c
 
 document.querySelectorAll('.wallh-btn').forEach((btn) => btn.addEventListener('click', () => {
   state.wallHeightMode = btn.dataset.wallh;
+  if (seatState.active && state.wallHeightMode !== 'full') standUp(true);
   if (state.walkMode && state.wallHeightMode !== 'full') exitWalkMode(activeCamName);
   syncUI();
   rebuildUnit();
@@ -629,12 +748,10 @@ document.querySelectorAll('.wallh-btn').forEach((btn) => btn.addEventListener('c
 
 document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => btn.addEventListener('click', () => {
   const camName = btn.dataset.cam;
+  if (seatState.active) standUp(false);
   if (state.walkMode) {
-    if (camName === 'dollhouse' || camName === 'top') {
-      exitWalkMode(camName);
-    } else {
-      jumpWalkToRoom(camName);
-    }
+    if (camName === 'dollhouse' || camName === 'top') exitWalkMode(camName);
+    else jumpWalkToRoom(camName);
   } else {
     setOrbitPreset(camName);
   }
@@ -646,6 +763,15 @@ document.getElementById('walk-toggle-btn').addEventListener('click', () => {
 });
 
 document.getElementById('exit-walk-btn').addEventListener('click', () => exitWalkMode('dollhouse'));
+document.getElementById('stand-up-btn').addEventListener('click', () => standUp(true));
+
+document.getElementById('doors-toggle').addEventListener('click', () => {
+  if (!unitData) return;
+  const openNext = !unitData.interactions.areAnyDoorsOpen();
+  unitData.interactions.setAllDoorsOpen(openNext);
+  showToast(openNext ? 'Opened all doors & fridge (check swing clearances)' : 'Closed all doors & fridge');
+  syncUI();
+});
 
 document.getElementById('chk-conceal-hs').addEventListener('change', (e) => {
   state.concealHS = e.target.checked;
@@ -728,8 +854,9 @@ const panel = document.getElementById('controls-panel');
 document.getElementById('toggle-drawer-btn').addEventListener('click', () => panel.classList.toggle('open'));
 document.getElementById('close-drawer-btn').addEventListener('click', () => panel.classList.remove('open'));
 
-// Automated inspection hook for visual verification
+// Automated inspection & Playwright E2E test API
 window.__setView = (preset, wallMode, style, kitchenMode, brewMode, opts = {}) => {
+  if (seatState.active) standUp(false);
   let dirty = false;
   if (wallMode && state.wallHeightMode !== wallMode) { state.wallHeightMode = wallMode; dirty = true; }
   if (style && PALETTES[style] && state.style !== style) { state.style = style; state.isBare = false; dirty = true; }
@@ -753,6 +880,34 @@ window.__setView = (preset, wallMode, style, kitchenMode, brewMode, opts = {}) =
     if (state.walkMode) exitWalkMode(preset || 'dollhouse');
     setOrbitPreset(preset || 'dollhouse', true);
   }
+};
+
+window.__studio = {
+  getState: () => ({ ...state, seated: seatState.active, activeSeatId: seatState.item?.id || null }),
+  getCameraPos: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
+  getInteractiveIds: () => (unitData ? Array.from(unitData.interactions.items.keys()) : []),
+  trigger: (id) => triggerInteractive(id),
+  setAllDoorsOpen: (open) => {
+    if (!unitData) return 0;
+    const n = unitData.interactions.setAllDoorsOpen(open);
+    syncUI();
+    return n;
+  },
+  getItemState: (id) => {
+    const it = unitData?.interactions.get(id);
+    if (!it) return null;
+    return {
+      id: it.id,
+      type: it.type,
+      open: it.open ?? null,
+      progress: it.progress ?? null,
+      on: it.on ?? null,
+      active: it.active ?? null,
+      speedName: it.speedNames ? it.speedNames[it.speedIndex] : null,
+      puckPos: it.puckGroup ? { x: it.puckGroup.position.x, z: it.puckGroup.position.z } : null,
+    };
+  },
+  standUp: () => standUp(true),
 };
 
 // Boot

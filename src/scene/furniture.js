@@ -2,84 +2,107 @@ import * as THREE from 'three';
 import { X, Z, gx, gz } from './constants.js';
 
 // =========================================================================
-// SCULPTED THREE.JS FURNITURE, APPLIANCES, BREW BAR, AC, SPINNING FANS & LIGHTS
+// INTERACTIVE THREE.JS FURNITURE, APPLIANCES, BREW BAR, AC, FANS & LIGHTS
+// Tier 1 (Hinges/Fridge/Washer/Lids) + Tier 2 (Seats) + Tier 3 (Robo-Vac/AC/Fans/Lamps)
 // =========================================================================
 
-// Sculpted 3-Seat + Chaise Bouclé L-Sofa with Plush Rounded Cushions & Color-Pop Pillows
+// Sculpted 3-Seat + Chaise Bouclé L-Sofa (Clickable Main Sofa & Chaise Seats!)
 export function addSculptedSofa(sb, pal) {
   sb.contactAO(5.65, 9.52, 8.38, 10.64, 0.14);
   sb.contactAO(7.50, 10.60, 8.38, 11.72, 0.14);
 
-  // Slim solid-oak plinth base & turned legs
   sb.pillBox(5.68, 0.12, 9.56, 8.34, 0.18, 10.52, { tex: 'veneer', col: pal.wood, r: 0.04, rough: 0.38 });
   sb.pillBox(7.52, 0.12, 10.50, 8.34, 0.18, 11.68, { tex: 'veneer', col: pal.wood, r: 0.04, rough: 0.38 });
   for (const [lx, lz] of [[5.78, 9.66], [5.78, 10.42], [8.22, 9.66], [8.22, 11.58], [7.62, 11.58]]) {
     sb.cylinder(lx, 0, lz, 0.13, 0.022, 0.03, 12, { col: pal.woodDark, rough: 0.42 });
   }
 
-  // Deep plush bouclé seat cushions (3 distinct soft pillows + chaise cushion)
-  sb.pillBox(5.76, 0.18, 9.72, 6.58, 0.43, 10.56, { tex: 'boucle', col: pal.sofa, r: 0.09, bevTop: 0.045, rough: 0.92 });
-  sb.pillBox(6.60, 0.18, 9.72, 7.46, 0.43, 10.56, { tex: 'boucle', col: pal.sofa, r: 0.09, bevTop: 0.045, rough: 0.92 });
-  sb.pillBox(7.48, 0.18, 9.72, 8.28, 0.43, 11.68, { tex: 'boucle', col: pal.sofa, r: 0.10, bevTop: 0.045, rough: 0.92 });
+  const c1 = sb.pillBox(5.76, 0.18, 9.72, 6.58, 0.43, 10.56, { tex: 'boucle', col: pal.sofa, r: 0.09, bevTop: 0.045, rough: 0.92 });
+  const c2 = sb.pillBox(6.60, 0.18, 9.72, 7.46, 0.43, 10.56, { tex: 'boucle', col: pal.sofa, r: 0.09, bevTop: 0.045, rough: 0.92 });
+  const c3 = sb.pillBox(7.48, 0.18, 9.72, 8.28, 0.43, 11.68, { tex: 'boucle', col: pal.sofa, r: 0.10, bevTop: 0.045, rough: 0.92 });
 
-  // Wrap-around backrest & sculpted rounded armrests
-  sb.pillBox(5.66, 0.18, 9.52, 8.36, 0.78, 9.76, { tex: 'boucle', col: pal.sofa, r: 0.08, bevTop: 0.04, rough: 0.92 });
+  const backMain = sb.pillBox(5.66, 0.18, 9.52, 8.36, 0.78, 9.76, { tex: 'boucle', col: pal.sofa, r: 0.08, bevTop: 0.04, rough: 0.92 });
   sb.pillBox(5.62, 0.18, 9.56, 5.82, 0.62, 10.52, { tex: 'boucle', col: pal.sofa, r: 0.075, bevTop: 0.04, rough: 0.92 });
   sb.pillBox(8.22, 0.18, 9.56, 8.40, 0.62, 10.95, { tex: 'boucle', col: pal.sofa, r: 0.075, bevTop: 0.04, rough: 0.92 });
 
-  // Soft back cushions
-  for (const [x0, x1] of [[5.84, 6.56], [6.62, 7.42], [7.48, 8.18]]) {
-    sb.pillBox(x0, 0.41, 9.74, x1, 0.77, 9.96, { tex: 'boucle', col: pal.sofa, r: 0.08, bevTop: 0.045, rough: 0.93 });
-  }
+  const b1 = sb.pillBox(5.84, 0.41, 9.74, 6.56, 0.77, 9.96, { tex: 'boucle', col: pal.sofa, r: 0.08, bevTop: 0.045, rough: 0.93 });
+  const b2 = sb.pillBox(6.62, 0.41, 9.74, 7.42, 0.77, 9.96, { tex: 'boucle', col: pal.sofa, r: 0.08, bevTop: 0.045, rough: 0.93 });
+  const b3 = sb.pillBox(7.48, 0.41, 9.74, 8.18, 0.77, 9.96, { tex: 'boucle', col: pal.sofa, r: 0.08, bevTop: 0.045, rough: 0.93 });
 
-  // Draped matcha sage throw blanket across chaise footrest
-  sb.pillBox(7.52, 0.425, 11.16, 8.26, 0.47, 11.64, { tex: 'linen', col: pal.pop2, r: 0.045, bevTop: 0.015, rough: 0.92 });
+  const throwMesh = sb.pillBox(7.52, 0.425, 11.16, 8.26, 0.47, 11.64, { tex: 'linen', col: pal.pop2, r: 0.045, bevTop: 0.015, rough: 0.92 });
 
-  // Sculpted organic color-pop throw pillows (terracotta, sage, ochre)
-  sb.sphere(6.14, 0.56, 9.96, 0.18, 0.15, 0.08, { tex: 'boucle', col: pal.pop1, rough: 0.92 });
-  sb.sphere(6.46, 0.54, 10.02, 0.15, 0.13, 0.075, { tex: 'linen', col: pal.pop2, rough: 0.92 });
-  sb.sphere(7.86, 0.56, 10.00, 0.18, 0.15, 0.08, { tex: 'boucle', col: pal.pop1, rough: 0.92 });
-  sb.sphere(8.04, 0.53, 10.34, 0.14, 0.12, 0.08, { tex: 'linen', col: pal.pop3, rough: 0.92 });
+  const p1 = sb.sphere(6.14, 0.56, 9.96, 0.18, 0.15, 0.08, { tex: 'boucle', col: pal.pop1, rough: 0.92 });
+  const p2 = sb.sphere(6.46, 0.54, 10.02, 0.15, 0.13, 0.075, { tex: 'linen', col: pal.pop2, rough: 0.92 });
+  const p3 = sb.sphere(7.86, 0.56, 10.00, 0.18, 0.15, 0.08, { tex: 'boucle', col: pal.pop1, rough: 0.92 });
+  const p4 = sb.sphere(8.04, 0.53, 10.34, 0.14, 0.12, 0.08, { tex: 'linen', col: pal.pop3, rough: 0.92 });
+
+  // Tier 2: Seated TV-viewing sightline on Main L-Sofa & Lounge sightline on Chaise!
+  sb.registerSeat({
+    id: 'seat_sofa_main',
+    label: 'L-Sofa',
+    note: 'Check TV Viewing Angle',
+    localPos: [6.76, 10.16],
+    seatHeight: 1.08,
+    yaw: Math.PI - 0.06, // Facing South TV console
+    pitch: -0.02,
+  }, [c1, c2, b1, b2, p1, p2, backMain]);
+
+  sb.registerSeat({
+    id: 'seat_sofa_chaise',
+    label: 'Sofa Chaise',
+    note: 'Reclined Lounge View',
+    localPos: [7.88, 10.42],
+    seatHeight: 0.98,
+    yaw: Math.PI + 0.34, // Reclined slightly SW toward TV & Coffee Table
+    pitch: -0.01,
+  }, [c3, b3, throwMesh, p3, p4]);
 }
 
-// Sculpted Bentwood Horseshoe Japandi Dining Chair (real curved tube backrest!)
-export function addDiningChair(sb, cx, cz, faceDir, cushionCol, pal) {
+// Sculpted Bentwood Horseshoe Japandi Dining Chair (Clickable Seated View!)
+export function addDiningChair(sb, cx, cz, faceDir, cushionCol, pal, seatId = null) {
   const dir = faceDir === 'S' ? 1 : -1;
   sb.contactAO(cx - 0.20, cz - 0.20, cx + 0.20, cz + 0.20, 0.04);
 
-  // 4 tapered solid-oak legs
   for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) {
     sb.cylinder(cx + dx, 0, cz + dz, 0.44, 0.014, 0.019, 10, { col: pal.wood, rough: 0.40 });
   }
-  // Rounded sculpted upholstered seat pad
-  sb.pillBox(cx - 0.21, 0.43, cz - 0.20, cx + 0.21, 0.485, cz + 0.20, {
+  const seatMesh = sb.pillBox(cx - 0.21, 0.43, cz - 0.20, cx + 0.21, 0.485, cz + 0.20, {
     tex: 'boucle', col: cushionCol, r: 0.12, bevTop: 0.022, rough: 0.90,
   });
 
-  // Curved bentwood wishbone / horseshoe top rail (smooth CatmullRom TubeGeometry!)
   const backZ = cz - dir * 0.19;
   const arcPts = [];
   for (let i = 0; i <= 10; i++) {
-    const a = (i / 10) * Math.PI; // 0 .. PI around back
+    const a = (i / 10) * Math.PI;
     const ax = cx + Math.cos(a) * 0.22;
     const az = cz - dir * (0.01 + Math.sin(a) * 0.20);
     const ay = 0.65 + Math.sin(a) * 0.10;
     arcPts.push([ax, ay, az]);
   }
-  sb.tube(arcPts, 0.022, 24, 10, { tex: 'veneer', col: pal.wood, rough: 0.36 });
+  const railMesh = sb.tube(arcPts, 0.022, 24, 10, { tex: 'veneer', col: pal.wood, rough: 0.36 });
 
-  // Vertical spindle back struts connecting seat frame to horseshoe rail
   for (const s of [-0.12, 0, 0.12]) {
     sb.cylinder(cx + s, 0.46, backZ + dir * 0.02, 0.74, 0.010, 0.010, 8, { col: pal.wood, rough: 0.38 });
   }
+
+  if (seatId) {
+    sb.registerSeat({
+      id: seatId,
+      label: 'Dining Chair',
+      note: faceDir === 'N' ? 'Facing Coffee/Matcha Bar' : 'Facing Living Room',
+      localPos: [cx, cz],
+      seatHeight: 1.12,
+      yaw: faceDir === 'N' ? 0.0 : Math.PI,
+      pitch: -0.04,
+    }, [seatMesh, railMesh]);
+  }
 }
 
-// Ergonomic 5-Star Rolling WFH Task Chair
-export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S') {
+// Ergonomic 5-Star Rolling WFH Task Chair (Clickable Seated Desk View!)
+export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S', seatId = null) {
   const dir = faceDir === 'S' ? 1 : -1;
   sb.contactAO(cx - 0.24, cz - 0.24, cx + 0.24, cz + 0.24, 0.05);
 
-  // 5-star caster wheelbase + gas lift column
   for (let i = 0; i < 5; i++) {
     const a = (i * Math.PI * 2) / 5 + 0.3;
     const ex = cx + Math.cos(a) * 0.26;
@@ -89,12 +112,11 @@ export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S') {
   }
   sb.cylinder(cx, 0.08, cz, 0.45, 0.024, 0.024, 12, { col: 0x26272b, rough: 0.30, metal: 0.80 });
 
-  // Contoured seat cushion + ergonomic lumbar backrest + curved armrests
-  sb.pillBox(cx - 0.24, 0.44, cz - 0.23, cx + 0.24, 0.505, cz + 0.23, {
+  const seatMesh = sb.pillBox(cx - 0.24, 0.44, cz - 0.23, cx + 0.24, 0.505, cz + 0.23, {
     tex: 'linen', col: meshCol, r: 0.09, bevTop: 0.025, rough: 0.88,
   });
   const bz = cz - dir * 0.22;
-  sb.pillBox(cx - 0.22, 0.54, bz - 0.035, cx + 0.22, 0.98, bz + 0.035, {
+  const backMesh = sb.pillBox(cx - 0.22, 0.54, bz - 0.035, cx + 0.22, 0.98, bz + 0.035, {
     tex: 'linen', col: meshCol, r: 0.06, bevTop: 0.02, rough: 0.86,
   });
   for (const side of [-0.25, 0.25]) {
@@ -104,51 +126,70 @@ export function addWFHChair(sb, cx, cz, meshCol, pal, faceDir = 'S') {
       [cx + side, 0.66, cz + dir * 0.12],
     ], 0.014, 12, 8, { col: 0x242528, rough: 0.36, metal: 0.55 });
   }
+
+  if (seatId) {
+    sb.registerSeat({
+      id: seatId,
+      label: 'WFH Ergonomic Chair',
+      note: 'Check Desk & Monitor View',
+      localPos: [cx, cz],
+      seatHeight: 1.12,
+      yaw: faceDir === 'S' ? Math.PI : 0.0,
+      pitch: -0.05,
+    }, [seatMesh, backMesh]);
+  }
 }
 
-// Sculpted Rounded Platform Bed with Upholstered Headboard, Crisp Duvet & Pop Throw
+// Sculpted Rounded Platform Bed (Clickable Propped-Up Bed View!)
 export function addSculptedBed(sb, x0, z0, x1, z1, pal, throwCol, opts = {}) {
   const headH = opts.headH ?? 0.94;
   const headPad = opts.headPad ?? 0.04;
   sb.contactAO(x0, z0, x1, z1, 0.14);
 
-  // Softly rounded upholstered headboard panel
   sb.pillBox(x0 - headPad, 0.14, z0, x1 + headPad, headH, z0 + 0.13, {
     tex: 'boucle', col: pal.sofa, r: 0.06, bevTop: 0.025, rough: 0.90,
   });
-  // Solid timber platform frame
   sb.pillBox(x0, 0.10, z0 + 0.10, x1, 0.28, z1, {
     tex: 'veneer', col: pal.wood, r: 0.06, bevTop: 0.015, rough: 0.40,
   });
   for (const [lx, lz] of [[x0 + 0.10, z0 + 0.18], [x1 - 0.10, z0 + 0.18], [x0 + 0.10, z1 - 0.10], [x1 - 0.10, z1 - 0.10]]) {
     sb.cylinder(lx, 0, lz, 0.11, 0.024, 0.03, 10, { col: pal.woodDark, rough: 0.42 });
   }
-  // Plush rounded mattress + hotel duvet
-  sb.pillBox(x0 + 0.05, 0.27, z0 + 0.14, x1 - 0.05, 0.51, z1 - 0.05, {
+  const mattress = sb.pillBox(x0 + 0.05, 0.27, z0 + 0.14, x1 - 0.05, 0.51, z1 - 0.05, {
     tex: 'linen', col: pal.bed, r: 0.08, bevTop: 0.04, rough: 0.90,
   });
-  // Color-pop folded foot throw blanket
-  sb.pillBox(x0 + 0.04, 0.48, z1 - 0.68, x1 - 0.04, 0.545, z1 - 0.04, {
+  const throwMesh = sb.pillBox(x0 + 0.04, 0.48, z1 - 0.68, x1 - 0.04, 0.545, z1 - 0.04, {
     tex: 'linen', col: throwCol, r: 0.06, bevTop: 0.025, rough: 0.92,
   });
-  // Soft rounded sleeping pillows + optional accent cushions
   const midX = (x0 + x1) * 0.5;
   const pw = (x1 - x0 - 0.28) * 0.48;
-  sb.pillBox(midX - pw - 0.04, 0.50, z0 + 0.18, midX - 0.04, 0.63, z0 + 0.52, {
+  const pL = sb.pillBox(midX - pw - 0.04, 0.50, z0 + 0.18, midX - 0.04, 0.63, z0 + 0.52, {
     tex: 'linen', col: 0xfbf9f4, r: 0.09, bevTop: 0.05, rough: 0.92,
   });
-  sb.pillBox(midX + 0.04, 0.50, z0 + 0.18, midX + pw + 0.04, 0.63, z0 + 0.52, {
+  const pR = sb.pillBox(midX + 0.04, 0.50, z0 + 0.18, midX + pw + 0.04, 0.63, z0 + 0.52, {
     tex: 'linen', col: 0xfbf9f4, r: 0.09, bevTop: 0.05, rough: 0.92,
   });
   if (opts.accentPillows) {
     sb.sphere(midX - 0.22, 0.60, z0 + 0.56, 0.16, 0.11, 0.08, { tex: 'boucle', col: pal.pop2, rough: 0.92 });
     sb.sphere(midX + 0.22, 0.60, z0 + 0.56, 0.16, 0.11, 0.08, { tex: 'boucle', col: pal.pop3, rough: 0.92 });
   }
+
+  if (opts.seatId) {
+    sb.registerSeat({
+      id: opts.seatId,
+      label: opts.seatLabel || 'Bed',
+      note: 'Check Room & AC Sightline',
+      localPos: [midX, z0 + 0.68],
+      seatHeight: 1.06,
+      yaw: Math.PI, // Facing South toward foot of bed & bedroom AC!
+      pitch: -0.02,
+    }, [mattress, throwMesh, pL, pR]);
+  }
 }
 
-// Turned Ceramic Amphora Bedside Table Lamp with Warm Glowing Linen Shade
-export function addCeramicLamp(sb, cx, yBase, cz, pal) {
-  sb.lathe(cx, cz, [
+// Turned Ceramic Amphora Bedside Table Lamp (Individually Toggleable!)
+export function addCeramicLamp(sb, cx, yBase, cz, pal, lampId = null, lampLabel = 'Bedside Lamp') {
+  const base = sb.lathe(cx, cz, [
     [0.052, yBase],
     [0.084, yBase + 0.065],
     [0.078, yBase + 0.135],
@@ -156,17 +197,33 @@ export function addCeramicLamp(sb, cx, yBase, cz, pal) {
     [0.042, yBase + 0.21],
   ], 18, { col: pal.pop3, rough: 0.28, clearcoat: 0.45 });
 
-  sb.lathe(cx, cz, [
+  const isOn = Boolean(sb.state.interiorLights);
+  const shade = sb.lathe(cx, cz, [
     [0.115, yBase + 0.18],
     [0.098, yBase + 0.29],
     [0.072, yBase + 0.36],
   ], 20, {
-    col: 0xfff3d9,
+    col: isOn ? 0xfff3d9 : 0xe5dfd2,
     rough: 0.85,
-    emis: sb.state.interiorLights ? 1.35 : 0.0,
+    emis: isOn ? 1.35 : 0.0,
     emisCol: 0xffe6b3,
     castShadow: false,
+    unique: Boolean(lampId),
   });
+
+  if (lampId) {
+    sb.interactions.register({
+      id: lampId,
+      type: 'lamp',
+      label: lampLabel,
+      targets: [shade],
+      on: isOn,
+      onColor: 0xfff3d9,
+      offColor: 0xe5dfd2,
+      onEmissive: 0xffe6b3,
+      onIntensity: 1.35,
+    }, [base, shade]);
+  }
 }
 
 // Sculpted Terracotta Planter + Organic Fiddle Leaf / Olive Tree
@@ -194,27 +251,75 @@ export function addOliveTree(sb, cx, cz, pal) {
   }
 }
 
-// Realistic Sculpted Ceramic Rimless Toilet (exact orientation N or S)
-export function addToilet(sb, cx, cz, faceDir, pal) {
+// Realistic Sculpted Ceramic Rimless Toilet (Interactive Hinged Lid + Clickable WC Seat to Verify Knee Legroom!)
+export function addToilet(sb, cx, cz, faceDir, pal, wcKey = 'main') {
   const dir = faceDir === 'S' ? 1 : -1;
   sb.contactAO(cx - 0.20, cz - 0.32, cx + 0.20, cz + 0.32, 0.04);
-  // Cistern tank against wall
+
   const tz0 = dir > 0 ? cz : cz - 0.18;
   const tz1 = dir > 0 ? cz + 0.18 : cz;
   sb.pillBox(cx - 0.19, 0.36, tz0, cx + 0.19, 0.80, tz1, { col: 0xfbfbfa, r: 0.03, bevTop: 0.01, rough: 0.12, clearcoat: 0.75 });
-  // Brass dual-flush button on cistern top
   sb.cylinder(cx, 0.80, (tz0 + tz1) * 0.5, 0.812, 0.026, 0.026, 14, { col: pal.brass, rough: 0.22, metal: 0.88 });
-  // Sculpted ceramic pedestal & elongated bowl
+
   const bcz = cz + dir * 0.34;
-  sb.lathe(cx, bcz, [
+  const bowl = sb.lathe(cx, bcz, [
     [0.12, 0], [0.13, 0.14], [0.16, 0.28], [0.185, 0.39], [0.175, 0.41],
   ], 20, { col: 0xfbfbfa, rough: 0.10, clearcoat: 0.85 });
-  sb.pillBox(cx - 0.175, 0.39, bcz - 0.20, cx + 0.175, 0.43, bcz + 0.20, {
-    col: 0xffffff, r: 0.14, bevTop: 0.014, rough: 0.10, clearcoat: 0.85,
+
+  // Inner dark water shadow oval inside rim so lifting lid reveals a realistic toilet rim!
+  const waterGeo = new THREE.CircleGeometry(0.115, 18);
+  waterGeo.rotateX(-Math.PI / 2);
+  const waterMesh = sb.addMesh(waterGeo, sb.getMaterial({ col: 0xbcd6e2, rough: 0.08, clearcoat: 0.9 }), { castShadow: false, receiveShadow: false });
+  waterMesh.position.set(gx(cx), 0.395, gz(bcz));
+
+  // Fixed toilet seat ring
+  const seatRing = sb.pillBox(cx - 0.175, 0.39, bcz - 0.20, cx + 0.175, 0.415, bcz + 0.20, {
+    col: 0xffffff, r: 0.14, bevTop: 0.008, rough: 0.10, clearcoat: 0.85,
   });
+
+  // Tier 1: Hinged Toilet Lid pivoting smoothly up against cistern!
+  const lidId = `lid_wc_${wcKey}`;
+  const hingeZ = cz + dir * 0.19;
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(gx(cx), 0.422, gz(hingeZ));
+  sb.root.add(lidPivot);
+
+  const lidGeo = new THREE.CylinderGeometry(0.172, 0.172, 0.020, 22);
+  lidGeo.scale(0.95, 1, 1.12);
+  const lidMesh = sb.addMesh(lidGeo, sb.getMaterial({ col: 0xffffff, rough: 0.10, clearcoat: 0.85 }), { parent: lidPivot });
+  lidMesh.position.set(0, 0.010, dir * 0.165);
+
+  // Check X-axis hinge direction:
+  // If dir === -1 (facing North, lid extends -Z): +X rotation lifts -Z UP toward +Y!
+  // If dir === +1 (facing South, lid extends +Z): -X rotation lifts +Z UP toward +Y!
+  const openLidAngle = dir < 0 ? 1.48 : -1.48;
+  sb.interactions.register({
+    id: lidId,
+    type: 'hinge',
+    label: wcKey === 'main' ? 'Main Bath Toilet Lid' : 'Common Bath Toilet Lid',
+    axis: 'x',
+    pivots: [{ group: lidPivot, closedAngle: 0, openAngle: openLidAngle }],
+    open: false,
+    progress: 0,
+    isDoorGroup: false, // Don't flip toilet lids when user clicks "Open All Doors"
+  }, [lidMesh]);
+
+  // Tier 2: Clickable WC Seat (auto-lifts lid & verifies real front knee legroom!)
+  sb.registerSeat({
+    id: `seat_wc_${wcKey}`,
+    label: wcKey === 'main' ? 'Main Bath WC' : 'Common Bath WC',
+    note: 'Check Front Knee Legroom',
+    localPos: [cx, bcz],
+    seatHeight: 1.02,
+    yaw: faceDir === 'N' ? -0.18 : Math.PI - 0.14,
+    pitch: wcKey === 'main' ? -0.22 : -0.20,
+    linkedLidId: lidId,
+  }, [bowl, seatRing, waterMesh]);
+
+  sb.meta.toilets.push({ id: wcKey, cx, cz, frontZ: bcz + dir * 0.20, faceDir });
 }
 
-// Brushed-Brass Kitchen Gooseneck Faucet (smooth curved TubeGeometry!)
+// Brushed-Brass Kitchen Gooseneck Faucet
 export function addGooseneckFaucet(sb, cx, cz, yBase, pal) {
   sb.cylinder(cx, yBase, cz, yBase + 0.05, 0.024, 0.020, 12, { col: pal.brass, rough: 0.20, metal: 0.90 });
   sb.tube([
@@ -227,11 +332,10 @@ export function addGooseneckFaucet(sb, cx, cz, yBase, pal) {
   ], 0.011, 20, 10, { col: pal.brass, rough: 0.18, metal: 0.92 });
 }
 
-// 2-Tier Matte-Black Above-Sink Plate & Cutlery Drying Rack (with ceramic plates, bowls & utensil cup!)
-export function addAboveSinkDishRack(sb, wallX, z0, z1, yBase, pal) {
+// 2-Tier Matte-Black Above-Sink Plate & Cutlery Drying Rack
+export function addAboveSinkDishRack(sb, wallX, z0, z1, yBase) {
   const metal = { col: 0x1e2023, rough: 0.30, metal: 0.82 };
   const depth = 0.27;
-  // Side brackets & dual shelf rails
   for (const sz of [z0 + 0.03, z1 - 0.03]) {
     sb.furn(wallX, yBase, sz - 0.01, wallX + 0.02, yBase + 0.42, sz + 0.01, metal);
     sb.furn(wallX, yBase, sz - 0.01, wallX + depth, yBase + 0.016, sz + 0.01, metal);
@@ -243,14 +347,12 @@ export function addAboveSinkDishRack(sb, wallX, z0, z1, yBase, pal) {
     }
     sb.furn(wallX + depth - 0.012, sy, z0 + 0.03, wallX + depth, sy + 0.055, z1 - 0.03, metal);
   }
-  // Row of vertical ceramic dinner plates drying on top tier
   for (let i = 0; i < 6; i++) {
     const pz = z0 + 0.10 + i * 0.055;
     sb.cylinder(wallX + 0.14, yBase + 0.275, pz, yBase + 0.289, 0.095, 0.095, 16, {
       col: i % 2 === 0 ? 0xfbf9f5 : 0xebe4d8, rough: 0.16, clearcoat: 0.6,
     });
   }
-  // Lower tier bowls + hanging matte-black cutlery drying caddy
   for (const bz of [z0 + 0.16, z0 + 0.34]) {
     sb.lathe(wallX + 0.14, bz, [[0.035, yBase + 0.016], [0.068, yBase + 0.05], [0.072, yBase + 0.082]], 14, {
       col: 0xf7f4ee, rough: 0.18, clearcoat: 0.5,
@@ -262,74 +364,186 @@ export function addAboveSinkDishRack(sb, wallX, z0, z1, yBase, pal) {
   }
 }
 
-// 100% Freestanding Satin Brushed-Titanium French-Door Fridge (ZERO wood box enclosure!)
-export function addFreestandingFridge(sb, x0, z0, x1, z1, faceDir, tallH, pal) {
+// 100% Freestanding Openable Satin Brushed-Titanium French-Door Fridge (Real Dual Swing Doors + Chilled Interior!)
+export function addFreestandingFridge(sb, x0, z0, x1, z1, faceDir, tallH) {
   const h = Math.min(1.82, Math.max(0.45, tallH + 0.22));
   sb.contactAO(x0, z0, x1, z1, 0.09);
+  sb.meta.fridgeBounds = { x0, z0, x1, z1, faceDir, h };
 
-  // Satin brushed titanium metallic body with subtle clearcoat sheen
-  sb.pillBox(x0, 0.02, z0, x1, h, z1, {
-    col: 0x45494f, r: 0.028, bevTop: 0.012, rough: 0.28, metal: 0.72, clearcoat: 0.25, group: 'appliances',
-  });
+  const bodyMat = sb.getMaterial({ col: 0x45494f, rough: 0.28, metal: 0.72, clearcoat: 0.25 });
+  const doorMat = sb.getMaterial({ col: 0x4a4f56, rough: 0.26, metal: 0.74, clearcoat: 0.30 });
+  const handleMat = sb.getMaterial({ col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
+  const innerMat = sb.getMaterial({ col: 0xe6edf2, rough: 0.35 });
+  const shelfMat = sb.getGlassMaterial(0.35, 0xd8f0f8);
 
-  if (h > 0.90) {
-    const seam = { col: 0x1a1c1f, rough: 0.45, metal: 0.50 };
-    const handle = { col: 0xc2c6cc, rough: 0.22, metal: 0.92 };
-    const mx = (x0 + x1) * 0.5;
-    const mz = (z0 + z1) * 0.5;
-    if (faceDir === 'N') {
-      // French doors facing North (-Z): vertical center seam + horizontal freezer drawer seam + sleek recessed handles
-      sb.furn(mx - 0.006, 0.62, z0 - 0.008, mx + 0.006, h - 0.02, z0 + 0.004, seam);
-      sb.furn(x0 + 0.015, 0.61, z0 - 0.008, x1 - 0.015, 0.625, z0 + 0.004, seam);
-      sb.furn(mx - 0.045, 0.78, z0 - 0.022, mx - 0.028, 1.38, z0 - 0.004, handle);
-      sb.furn(mx + 0.028, 0.78, z0 - 0.022, mx + 0.045, 1.38, z0 - 0.004, handle);
-      sb.furn(x0 + 0.14, 0.53, z0 - 0.022, x1 - 0.14, 0.55, z0 - 0.004, handle);
-    } else if (faceDir === 'E') {
-      // French doors facing East (+X) in Parallel Galley!
-      sb.furn(x1 - 0.004, 0.62, mz - 0.006, x1 + 0.008, h - 0.02, mz + 0.006, seam);
-      sb.furn(x1 - 0.004, 0.61, z0 + 0.015, x1 + 0.008, 0.625, z1 - 0.015, seam);
-      sb.furn(x1 + 0.004, 0.78, mz - 0.045, x1 + 0.022, 1.38, mz - 0.028, handle);
-      sb.furn(x1 + 0.004, 0.78, mz + 0.028, x1 + 0.022, 1.38, mz + 0.045, handle);
-      sb.furn(x1 + 0.004, 0.53, z0 + 0.14, x1 + 0.022, 0.55, z1 - 0.14, handle);
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const doorTh = 0.055;
+  const hitMeshes = [];
+
+  if (h <= 0.90) {
+    sb.pillBox(x0, 0.02, z0, x1, h, z1, { col: 0x45494f, r: 0.028, rough: 0.28, metal: 0.72 });
+    return;
+  }
+
+  // Lower freezer drawer + recessed upper shell so opening the French doors reveals chilled glass shelves!
+  if (faceDir === 'N') {
+    const fz = sb.furn(x0, 0.02, z0, x1, 0.61, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
+    const back = sb.furn(x0, 0.61, z0 + doorTh, x1, h, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
+    // Chilled backplate + glass shelves visible when doors swing open
+    sb.furn(x0 + 0.04, 0.65, z0 + doorTh - 0.005, x1 - 0.04, h - 0.05, z0 + doorTh + 0.015, { col: 0xeaf2f7, rough: 0.35, castShadow: false });
+    const lightMesh = sb.furn(x0 + 0.14, h - 0.07, z0 + doorTh - 0.012, x1 - 0.14, h - 0.045, z0 + doorTh + 0.01, {
+      col: 0xe8f7ff, emis: 2.2, emisCol: 0xd8f2ff, castShadow: false,
+    });
+    lightMesh.visible = false;
+    for (const sy of [0.92, 1.24, 1.54]) {
+      const sg = new THREE.BoxGeometry(w - 0.09, 0.012, 0.05);
+      const sm = sb.addMesh(sg, shelfMat, { castShadow: false });
+      sm.position.set(gx((x0 + x1) * 0.5), sy, gz(z0 + doorTh + 0.01));
     }
+    // Freezer handle
+    sb.furn(x0 + 0.14, 0.52, z0 - 0.022, x1 - 0.14, 0.54, z0, { col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
+    hitMeshes.push(fz, back);
+
+    // Left & Right Hinged French Doors (swing cleanly outward North-West & North-East!)
+    const leafW = w * 0.5 - 0.006;
+    const leafH = h - 0.625;
+    const pLeft = new THREE.Group();
+    pLeft.position.set(gx(x0), 0.62, gz(z0 + doorTh * 0.5));
+    sb.root.add(pLeft);
+    const lDoor = sb.addMesh(new THREE.BoxGeometry(leafW, leafH, doorTh), doorMat, { parent: pLeft });
+    lDoor.position.set(leafW * 0.5, leafH * 0.5, 0);
+    const lHandle = sb.addMesh(new THREE.BoxGeometry(0.018, 0.58, 0.022), handleMat, { parent: pLeft });
+    lHandle.position.set(leafW - 0.032, leafH * 0.42, -doorTh * 0.5 - 0.012);
+
+    const pRight = new THREE.Group();
+    pRight.position.set(gx(x1), 0.62, gz(z0 + doorTh * 0.5));
+    sb.root.add(pRight);
+    const rDoor = sb.addMesh(new THREE.BoxGeometry(leafW, leafH, doorTh), doorMat, { parent: pRight });
+    rDoor.position.set(-leafW * 0.5, leafH * 0.5, 0);
+    const rHandle = sb.addMesh(new THREE.BoxGeometry(0.018, 0.58, 0.022), handleMat, { parent: pRight });
+    rHandle.position.set(-leafW + 0.032, leafH * 0.42, -doorTh * 0.5 - 0.012);
+
+    hitMeshes.push(lDoor, lHandle, rDoor, rHandle);
+    sb.interactions.register({
+      id: 'door_fridge',
+      type: 'hinge',
+      label: 'French-Door Fridge',
+      axis: 'y',
+      pivots: [
+        { group: pLeft, closedAngle: 0, openAngle: 1.48 },
+        { group: pRight, closedAngle: 0, openAngle: -1.48 },
+      ],
+      open: false,
+      progress: 0,
+      lightMesh,
+      isDoorGroup: true,
+    }, hitMeshes);
+  } else {
+    // Parallel Galley orientation: facing East (+X)!
+    const fz = sb.furn(x0, 0.02, z0, x1, 0.61, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
+    const back = sb.furn(x0, 0.61, z0, x1 - doorTh, h, z1, { col: 0x45494f, rough: 0.28, metal: 0.72 });
+    sb.furn(x1 - doorTh - 0.015, 0.65, z0 + 0.04, x1 - doorTh + 0.005, h - 0.05, z1 - 0.04, { col: 0xeaf2f7, rough: 0.35, castShadow: false });
+    const lightMesh = sb.furn(x1 - doorTh - 0.01, h - 0.07, z0 + 0.14, x1 - doorTh + 0.012, h - 0.045, z1 - 0.14, {
+      col: 0xe8f7ff, emis: 2.2, emisCol: 0xd8f2ff, castShadow: false,
+    });
+    lightMesh.visible = false;
+    sb.furn(x1, 0.52, z0 + 0.14, x1 + 0.022, 0.54, z1 - 0.14, { col: 0xc8ccd2, rough: 0.20, metal: 0.92 });
+    hitMeshes.push(fz, back);
+
+    const leafD = d * 0.5 - 0.006;
+    const leafH = h - 0.625;
+    const pNorth = new THREE.Group();
+    pNorth.position.set(gx(x1 - doorTh * 0.5), 0.62, gz(z0));
+    sb.root.add(pNorth);
+    const nDoor = sb.addMesh(new THREE.BoxGeometry(doorTh, leafH, leafD), doorMat, { parent: pNorth });
+    nDoor.position.set(0, leafH * 0.5, leafD * 0.5);
+    const nHandle = sb.addMesh(new THREE.BoxGeometry(0.022, 0.58, 0.018), handleMat, { parent: pNorth });
+    nHandle.position.set(doorTh * 0.5 + 0.012, leafH * 0.42, leafD - 0.032);
+
+    const pSouth = new THREE.Group();
+    pSouth.position.set(gx(x1 - doorTh * 0.5), 0.62, gz(z1));
+    sb.root.add(pSouth);
+    const sDoor = sb.addMesh(new THREE.BoxGeometry(doorTh, leafH, leafD), doorMat, { parent: pSouth });
+    sDoor.position.set(0, leafH * 0.5, -leafD * 0.5);
+    const sHandle = sb.addMesh(new THREE.BoxGeometry(0.022, 0.58, 0.018), handleMat, { parent: pSouth });
+    sHandle.position.set(doorTh * 0.5 + 0.012, leafH * 0.42, -leafD + 0.032);
+
+    hitMeshes.push(nDoor, nHandle, sDoor, sHandle);
+    sb.interactions.register({
+      id: 'door_fridge',
+      type: 'hinge',
+      label: 'French-Door Fridge',
+      axis: 'y',
+      pivots: [
+        { group: pNorth, closedAngle: 0, openAngle: 1.48 },
+        { group: pSouth, closedAngle: 0, openAngle: -1.48 },
+      ],
+      open: false,
+      progress: 0,
+      lightMesh,
+      isDoorGroup: true,
+    }, hitMeshes);
   }
 }
 
-// Realistic 3D Stacked Front-Loading Washer + Heat-Pump Dryer Tower (with real 3D glass porthole drums!)
+// Interactive Stacked Front-Loading Washer + Heat-Pump Dryer Tower (Hinged Porthole Glass Doors!)
 export function addStackedWasherDryer(sb, pal) {
   const x0 = 0.14, x1 = 0.76, z0 = 5.56, z1 = 6.18;
   const cz = (z0 + z1) * 0.5;
   sb.contactAO(x0, z0, x1, z1, 0.10);
 
   const units = sb.state.wallHeightMode === 'low'
-    ? [{ y0: 0, y1: 0.45, door: false }]
+    ? [{ id: 'door_washer', label: 'Washer Door', y0: 0, y1: 0.45, door: false }]
     : [
-        { y0: 0, y1: 0.81, door: true },
-        { y0: 0.845, y1: 1.65, door: true },
+        { id: 'door_washer', label: 'Washer Door', y0: 0, y1: 0.81, door: true },
+        { id: 'door_dryer', label: 'Heat-Pump Dryer Door', y0: 0.845, y1: 1.65, door: true },
       ];
 
   for (const u of units) {
     sb.pillBox(x0, u.y0, z0, x1, u.y1, z1, { col: 0xf7f7f5, r: 0.024, bevTop: 0.008, rough: 0.22, clearcoat: 0.40 });
     if (u.door) {
       const cy = u.y0 + 0.39;
-      // Outer metallic door bezel + dark tinted circular porthole glass facing East
-      sb.discX(x1 + 0.006, cy, cz, 0.21, 'E', { col: 0x26282c, rough: 0.22, metal: 0.75 });
-      sb.discX(x1 + 0.011, cy, cz, 0.165, 'E', { col: 0x12151a, rough: 0.08, metal: 0.35, clearcoat: 1.0 });
-      // Sleek top control strip + chrome dial
+      // Interior brushed stainless drum visible when glass porthole opens!
+      sb.discX(x1 + 0.002, cy, cz, 0.17, 'E', { col: 0x626870, rough: 0.28, metal: 0.85 });
       sb.furn(x1 - 0.004, u.y1 - 0.13, z0 + 0.04, x1 + 0.006, u.y1 - 0.03, z1 - 0.04, { col: 0x1e2024, rough: 0.25 });
       sb.discX(x1 + 0.010, u.y1 - 0.08, cz, 0.032, 'E', { col: 0xc8ccd2, rough: 0.20, metal: 0.90 });
+
+      // Hinged Porthole Door pivoting at South rim (cz + 0.20) swinging cleanly East-South into Service Yard!
+      const pivot = new THREE.Group();
+      pivot.position.set(gx(x1 + 0.008), cy, gz(cz + 0.20));
+      sb.root.add(pivot);
+
+      const bezelGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.024, 24);
+      bezelGeo.rotateZ(Math.PI / 2);
+      const bezel = sb.addMesh(bezelGeo, sb.getMaterial({ col: 0x26282c, rough: 0.22, metal: 0.78 }), { parent: pivot });
+      bezel.position.set(0.010, 0, -0.20);
+
+      const glassGeo = new THREE.CylinderGeometry(0.165, 0.165, 0.030, 24);
+      glassGeo.rotateZ(Math.PI / 2);
+      const glass = sb.addMesh(glassGeo, sb.getMaterial({ col: 0x14181f, rough: 0.08, metal: 0.35, clearcoat: 1.0 }), { parent: pivot });
+      glass.position.set(0.012, 0, -0.20);
+
+      sb.interactions.register({
+        id: u.id,
+        type: 'hinge',
+        label: u.label,
+        axis: 'y',
+        pivots: [{ group: pivot, closedAngle: 0, openAngle: -1.65 }],
+        open: false,
+        progress: 0,
+        isDoorGroup: false,
+      }, [bezel, glass]);
     }
   }
-  // Oak pull-out laundry folding tray sandwiched cleanly between stacked units!
   if (sb.state.wallHeightMode !== 'low') {
     sb.pillBox(x0, 0.81, z0, x1 + 0.02, 0.845, z1, { tex: 'veneer', col: pal.wood, r: 0.01, rough: 0.38 });
   }
 }
 
-// Open-Air Exterior HDB 5-Pole Stainless Steel Clothes-Drying Rack (Zero blocking glass!)
+// Open-Air Exterior HDB 5-Pole Stainless Steel Clothes-Drying Rack
 export function addClothesDryingRack(sb, pal, bare) {
   const metal = { col: 0xc2c7ce, rough: 0.24, metal: 0.88 };
-  // Wall-mounted stainless steel side arms extending North over open-air bay
   for (const bx of [0.36, 2.18]) {
     sb.furn(bx - 0.018, 1.04, Z.SY_PARAPET - 0.36, bx + 0.018, 1.08, Z.SY_PARAPET - 0.04, metal);
   }
@@ -338,14 +552,13 @@ export function addClothesDryingRack(sb, pal, bare) {
     sb.tube([[0.32, 1.07, pz], [2.22, 1.07, pz]], 0.009, 6, 8, metal);
   }
   if (!bare && sb.state.wallHeightMode !== 'low') {
-    // Soft linen towels drying cleanly outside parapet
     sb.pillBox(0.65, 0.64, Z.SY_PARAPET - 0.355, 1.08, 1.07, Z.SY_PARAPET - 0.325, { tex: 'linen', col: pal.sofa, r: 0.012, rough: 0.92 });
     sb.pillBox(1.22, 0.68, Z.SY_PARAPET - 0.283, 1.60, 1.07, Z.SY_PARAPET - 0.253, { tex: 'linen', col: pal.pop2, r: 0.012, rough: 0.92 });
   }
 }
 
-// Slim Countertop Tankless Water Purifier (Korean / SG BTO style)
-export function addWaterPurifier(sb, cx, cz, yBase, faceDir, pal) {
+// Slim Countertop Tankless Water Purifier
+export function addWaterPurifier(sb, cx, cz, yBase, faceDir) {
   const isE = faceDir === 'E';
   const w = isE ? 0.24 : 0.14;
   const d = isE ? 0.14 : 0.24;
@@ -356,7 +569,6 @@ export function addWaterPurifier(sb, cx, cz, yBase, faceDir, pal) {
   const sz = isE ? cz : cz + d / 2 + 0.035;
   sb.cylinder(sx, yBase + 0.20, sz, yBase + 0.27, 0.010, 0.012, 10, { col: 0xbfc3c9, rough: 0.22, metal: 0.90 });
   sb.pillBox(sx - 0.05, yBase, sz - 0.05, sx + 0.05, yBase + 0.016, sz + 0.05, { col: 0x222326, r: 0.012, rough: 0.40 });
-  // Glowing blue status LED + clear drinking glass
   sb.sphere(isE ? cx + w / 2 + 0.004 : cx, yBase + 0.30, isE ? cz : cz + d / 2 + 0.004, 0.008, 0.008, 0.008, {
     col: 0x66ccff, emis: sb.state.interiorLights ? 1.8 : 0.2, castShadow: false,
   });
@@ -365,7 +577,7 @@ export function addWaterPurifier(sb, cx, cz, yBase, faceDir, pal) {
   });
 }
 
-// Ceremonial Matcha Set (Wooden Tray + Hand-Thrown Chawan + Bamboo Chasen + Caddie)
+// Ceremonial Matcha Set
 export function addMatchaSet(sb, cx, cz, yBase, faceDir, pal) {
   const isE = faceDir === 'E';
   const tw = isE ? 0.20 : 0.30;
@@ -373,7 +585,6 @@ export function addMatchaSet(sb, cx, cz, yBase, faceDir, pal) {
   sb.pillBox(cx - tw / 2, yBase, cz - td / 2, cx + tw / 2, yBase + 0.018, cz + td / 2, {
     tex: 'veneer', col: pal.wood, r: 0.02, bevTop: 0.005, rough: 0.36,
   });
-  // Dark ceramic chawan bowl filled with vibrant ceremonial matcha!
   const bx = isE ? cx : cx - 0.065;
   const bz = isE ? cz - 0.065 : cz;
   sb.lathe(bx, bz, [
@@ -381,7 +592,6 @@ export function addMatchaSet(sb, cx, cz, yBase, faceDir, pal) {
   ], 18, { col: 0x2e352e, rough: 0.35, clearcoat: 0.45 });
   sb.cylinder(bx, yBase + 0.072, bz, yBase + 0.082, 0.054, 0.054, 16, { col: 0x4f8c3d, rough: 0.45 });
 
-  // Bamboo chasen whisk + sealed matte-green matcha tin
   const wx = isE ? cx + 0.02 : cx + 0.025;
   const wz = isE ? cz + 0.02 : cz + 0.01;
   sb.lathe(wx, wz, [[0.014, yBase + 0.018], [0.018, yBase + 0.055], [0.028, yBase + 0.092], [0.022, yBase + 0.115]], 14, {
@@ -393,13 +603,12 @@ export function addMatchaSet(sb, cx, cz, yBase, faceDir, pal) {
   sb.cylinder(tx, yBase + 0.105, tz, yBase + 0.118, 0.030, 0.030, 14, { col: pal.brass, rough: 0.22, metal: 0.88 });
 }
 
-// Specialty Pour-Over Coffee Station (V60 Glass Server + Ceramic Dripper + Scale + Matte-Black Gooseneck Kettle!)
+// Specialty Pour-Over Coffee Station
 export function addPourOverSet(sb, cx, cz, yBase, faceDir, pal) {
   const isE = faceDir === 'E';
   const dx = isE ? 0 : 0.11;
   const dz = isE ? 0.11 : 0;
 
-  // Digital coffee scale + Glass range server + Terracotta V60 dripper
   const sx = cx - dx, sz = cz - dz;
   sb.pillBox(sx - 0.068, yBase, sz - 0.068, sx + 0.068, yBase + 0.022, sz + 0.068, { col: 0x1b1c1f, r: 0.012, rough: 0.30 });
   sb.lathe(sx, sz, [
@@ -409,7 +618,6 @@ export function addPourOverSet(sb, cx, cz, yBase, faceDir, pal) {
     [0.018, yBase + 0.125], [0.062, yBase + 0.215], [0.056, yBase + 0.215],
   ], 18, { col: pal.pop1, rough: 0.26, clearcoat: 0.55 });
 
-  // Matte-Black Fellow-Style Electric Gooseneck Kettle with Wood Handle + Smooth Curved Spout!
   const kx = cx + dx, kz = cz + dz;
   sb.pillBox(kx - 0.072, yBase, kz - 0.072, kx + 0.072, yBase + 0.022, kz + 0.072, { col: 0x18191c, r: 0.014, rough: 0.32 });
   sb.lathe(kx, kz, [
@@ -417,7 +625,6 @@ export function addPourOverSet(sb, cx, cz, yBase, faceDir, pal) {
   ], 20, { col: 0x1b1c1f, rough: 0.34, metal: 0.35 });
   sb.cylinder(kx, yBase + 0.175, kz, yBase + 0.195, 0.016, 0.018, 12, { col: pal.wood, rough: 0.42 });
 
-  // Graceful gooseneck spout
   const spDirX = isE ? 0 : -1;
   const spDirZ = isE ? -1 : 0;
   sb.tube([
@@ -427,7 +634,6 @@ export function addPourOverSet(sb, cx, cz, yBase, faceDir, pal) {
     [kx + spDirX * 0.145, yBase + 0.172, kz + spDirZ * 0.145],
   ], 0.007, 16, 8, { col: 0x1b1c1f, rough: 0.32, metal: 0.40 });
 
-  // Counterweighted oak handle opposite spout
   sb.tube([
     [kx - spDirX * 0.055, yBase + 0.14, kz - spDirZ * 0.055],
     [kx - spDirX * 0.105, yBase + 0.13, kz - spDirZ * 0.105],
@@ -435,7 +641,7 @@ export function addPourOverSet(sb, cx, cz, yBase, faceDir, pal) {
   ], 0.010, 10, 8, { col: pal.wood, rough: 0.40 });
 }
 
-// Floating Oak Coffee Bean Bag Display Ledges with Brushed-Brass Guard Rails + Warm Under-LED!
+// Floating Oak Coffee Bean Bag Display Ledges with Brass Guard Rails
 export function addBeanBagRack(sb, cfg, pal) {
   if (sb.state.wallHeightMode === 'low') return;
   const bagCols = [pal.pop1, pal.pop2, pal.pop3, 0xf2ece0, pal.pop4, 0x8c5638];
@@ -458,19 +664,13 @@ export function addBeanBagRack(sb, cfg, pal) {
   levels.forEach((yS, li) => {
     if (yS > maxY) return;
     if (isS) {
-      sb.pillBox(cx - length / 2, yS, cz, cx + length / 2, yS + 0.026, cz + depth, {
-        tex: 'veneer', col: pal.wood, r: 0.008, rough: 0.36,
-      });
-      // Slim brass retaining rail along front edge
+      sb.pillBox(cx - length / 2, yS, cz, cx + length / 2, yS + 0.026, cz + depth, { tex: 'veneer', col: pal.wood, r: 0.008, rough: 0.36 });
       sb.tube([[cx - length / 2 + 0.02, yS + 0.052, cz + depth - 0.015], [cx + length / 2 - 0.02, yS + 0.052, cz + depth - 0.015]], 0.0045, 4, 8, {
         col: pal.brass, rough: 0.22, metal: 0.90,
       });
       if (li === 0 && sb.state.interiorLights) {
-        sb.furn(cx - length / 2 + 0.04, yS - 0.012, cz + 0.02, cx + length / 2 - 0.04, yS, cz + 0.04, {
-          col: 0xffe6b0, emis: 2.0, castShadow: false,
-        });
+        sb.furn(cx - length / 2 + 0.04, yS - 0.012, cz + 0.02, cx + length / 2 - 0.04, yS, cz + 0.04, { col: 0xffe6b0, emis: 2.0, castShadow: false });
       }
-      // Specialty coffee bean bags & canisters lined cleanly on oak ledge
       const count = Math.max(4, Math.floor(length / 0.22));
       for (let i = 0; i < count; i++) {
         const bx = cx - length / 2 + 0.12 + i * ((length - 0.24) / Math.max(1, count - 1));
@@ -478,56 +678,79 @@ export function addBeanBagRack(sb, cfg, pal) {
           sb.cylinder(bx, yS + 0.026, cz + 0.07, yS + 0.155, 0.036, 0.036, 14, { col: 0x5c4230, rough: 0.42 });
           sb.cylinder(bx, yS + 0.155, cz + 0.07, yS + 0.17, 0.037, 0.037, 14, { col: pal.wood, rough: 0.38 });
         } else {
-          sb.pillBox(bx - 0.038, yS + 0.026, cz + 0.035, bx + 0.038, yS + 0.165, cz + 0.10, {
-            col: bagCols[(i + li * 2) % bagCols.length], r: 0.01, rough: 0.72,
-          });
+          sb.pillBox(bx - 0.038, yS + 0.026, cz + 0.035, bx + 0.038, yS + 0.165, cz + 0.10, { col: bagCols[(i + li * 2) % bagCols.length], r: 0.01, rough: 0.72 });
           sb.furn(bx - 0.026, yS + 0.07, cz + 0.098, bx + 0.026, yS + 0.135, cz + 0.104, { col: 0xf7f4ec, rough: 0.80, castShadow: false });
         }
       }
     } else {
-      // Facing East (+X)
-      sb.pillBox(cx, yS, cz - length / 2, cx + depth, yS + 0.026, cz + length / 2, {
-        tex: 'veneer', col: pal.wood, r: 0.008, rough: 0.36,
-      });
+      sb.pillBox(cx, yS, cz - length / 2, cx + depth, yS + 0.026, cz + length / 2, { tex: 'veneer', col: pal.wood, r: 0.008, rough: 0.36 });
       sb.tube([[cx + depth - 0.015, yS + 0.052, cz - length / 2 + 0.02], [cx + depth - 0.015, yS + 0.052, cz + length / 2 - 0.02]], 0.0045, 4, 8, {
         col: pal.brass, rough: 0.22, metal: 0.90,
       });
       if (li === 0 && sb.state.interiorLights) {
-        sb.furn(cx + 0.02, yS - 0.012, cz - length / 2 + 0.04, cx + 0.04, yS, cz + length / 2 - 0.04, {
-          col: 0xffe6b0, emis: 2.0, castShadow: false,
-        });
+        sb.furn(cx + 0.02, yS - 0.012, cz - length / 2 + 0.04, cx + 0.04, yS, cz + length / 2 - 0.04, { col: 0xffe6b0, emis: 2.0, castShadow: false });
       }
       const count = Math.max(4, Math.floor(length / 0.22));
       for (let i = 0; i < count; i++) {
         const bz = cz - length / 2 + 0.12 + i * ((length - 0.24) / Math.max(1, count - 1));
-        sb.pillBox(cx + 0.035, yS + 0.026, bz - 0.038, cx + 0.10, yS + 0.165, bz + 0.038, {
-          col: bagCols[(i + li * 2) % bagCols.length], r: 0.01, rough: 0.72,
-        });
+        sb.pillBox(cx + 0.035, yS + 0.026, bz - 0.038, cx + 0.10, yS + 0.165, bz + 0.038, { col: bagCols[(i + li * 2) % bagCols.length], r: 0.01, rough: 0.72 });
       }
     }
   });
 }
 
-// Smart LiDAR Robot Vacuum + Auto-Wash Base Station
-export function addRoboVacDock(sb, cx, cz, faceDir, pal) {
+// Tier 3: Autonomous Smart LiDAR Robot Vacuum + Auto-Wash Dock (Click to Launch Live Test Cruise!)
+export function addRoboVacDock(sb, cx, cz, faceDir) {
   const dir = faceDir === 'S' ? 1 : -1;
-  // Auto-wash tower base
   const tz0 = dir > 0 ? cz - 0.20 : cz + 0.02;
   const tz1 = dir > 0 ? cz - 0.02 : cz + 0.20;
-  sb.pillBox(cx - 0.17, 0.0, tz0, cx + 0.17, 0.45, tz1, {
+  const dock = sb.pillBox(cx - 0.17, 0.0, tz0, cx + 0.17, 0.45, tz1, {
     col: 0xf4f3ef, r: 0.035, bevTop: 0.015, rough: 0.24, clearcoat: 0.45,
   });
-  // Circular LiDAR robo-vac puck docked in front
+
+  // Independent movable LiDAR vacuum puck group!
   const vz = cz + dir * 0.05;
-  sb.cylinder(cx, 0.01, vz, 0.095, 0.165, 0.165, 24, { col: 0xfbfbfa, rough: 0.22, clearcoat: 0.65 });
-  sb.cylinder(cx, 0.095, vz - dir * 0.02, 0.125, 0.045, 0.045, 16, { col: 0x24262a, rough: 0.26, metal: 0.55 });
-  sb.sphere(cx, 0.102, vz + dir * 0.08, 0.008, 0.006, 0.008, {
-    col: 0x4ae08a, emis: sb.state.interiorLights ? 1.8 : 0.2, castShadow: false,
-  });
+  const puckGroup = new THREE.Group();
+  puckGroup.position.set(gx(cx), 0, gz(vz));
+  sb.root.add(puckGroup);
+
+  const body = sb.addMesh(new THREE.CylinderGeometry(0.165, 0.165, 0.085, 24), sb.getMaterial({ col: 0xfbfbfa, rough: 0.22, clearcoat: 0.65 }), { parent: puckGroup });
+  body.position.y = 0.052;
+  const lidar = sb.addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.032, 16), sb.getMaterial({ col: 0x24262a, rough: 0.26, metal: 0.55 }), { parent: puckGroup });
+  lidar.position.set(0, 0.11, -dir * 0.02);
+  const led = sb.addMesh(new THREE.SphereGeometry(0.009, 10, 8), sb.getMaterial({ col: 0x4ae08a, emis: 2.0, emisCol: 0x4ae08a }), { parent: puckGroup, castShadow: false });
+  led.position.set(0, 0.098, dir * 0.09);
+
+  // Build collision-free local-floor cruise loop starting right in front of whichever dock is active!
+  const exitPt = [cx, vz + dir * 0.48];
+  const waypoints = [
+    exitPt,
+    [4.88, 9.55], // Clear Dining/Living throat
+    [5.22, 10.65],
+    [5.35, 11.78], // Clear West of Coffee Table
+    [7.28, 11.86], // Along TV Console front
+    [7.35, 10.75], // Between Sofa & Coffee Table
+    [4.85, 10.15], // Foyer loop
+    [3.55, 10.35],
+    [4.75, 9.25],
+    exitPt,
+  ];
+
+  sb.interactions.register({
+    id: 'robovac_main',
+    type: 'robovac',
+    label: 'Smart LiDAR Robo-Vac',
+    puckGroup,
+    dockPos: [cx, vz],
+    waypoints,
+    active: false,
+    returning: false,
+    pathIdx: 0,
+  }, [dock, body, lidar, led]);
 }
 
-// Sleek Inverter Split Air-Con FCU (with concealed white PVC trunking + green status LED)
-export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX = null) {
+// Tier 3: Interactive Inverter Split Air-Con FCU (Motorized Louver + Animated Cool-Airflow Stream!)
+export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX = null, acId = null, acLabel = 'Air-Con Unit') {
   if (sb.state.wallHeightMode === 'low') return;
   const isFull = sb.state.wallHeightMode === 'full';
   const y0 = isFull ? 2.16 : 1.32;
@@ -537,10 +760,9 @@ export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX =
 
   const z0 = dir > 0 ? cz : cz - depth;
   const z1 = dir > 0 ? cz + depth : cz;
-  sb.pillBox(cx - width / 2, y0, z0, cx + width / 2, y1, z1, {
+  const body = sb.pillBox(cx - width / 2, y0, z0, cx + width / 2, y1, z1, {
     col: 0xf9f9f7, r: 0.025, bevTop: 0.014, rough: 0.24, clearcoat: 0.35, group: 'appliances',
   });
-  // Dark louvered air vent slot + subtle status indicator
   const frontZ = dir > 0 ? z1 + 0.002 : z0 - 0.002;
   sb.furn(cx - width * 0.44, y0 + 0.035, Math.min(frontZ, frontZ - dir * 0.012), cx + width * 0.44, y0 + 0.075, Math.max(frontZ, frontZ - dir * 0.012), {
     col: 0x1c1e22, rough: 0.50, castShadow: false,
@@ -549,7 +771,6 @@ export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX =
     col: 0x4ae090, emis: sb.state.interiorLights ? 1.8 : 0.2, castShadow: false,
   });
 
-  // Concealed white PVC refrigerant trunking routing neatly toward corridor/bath shaft
   if (trunkToX != null) {
     const tx0 = Math.min(cx - width / 2, trunkToX);
     const tx1 = Math.max(cx + width / 2, trunkToX);
@@ -561,10 +782,59 @@ export function addAirconUnit(sb, cx, cz, faceDir, width = 0.88, pal, trunkToX =
       sb.furn(cx + width / 2 - 0.02, y0 + 0.04, tzA, tx1, y0 + 0.115, tzB, { col: 0xf4f3ef, rough: 0.45, castShadow: false });
     }
   }
+
+  // Motorized louver flap + 3 curved translucent cool-airflow ribbons (visible when clicked ON!)
+  const louverPivot = new THREE.Group();
+  louverPivot.position.set(gx(cx), y0 + 0.042, gz(frontZ));
+  sb.root.add(louverPivot);
+  const louverMesh = sb.addMesh(
+    new THREE.BoxGeometry(width * 0.86, 0.032, 0.008),
+    sb.getMaterial({ col: 0xf2f2ef, rough: 0.30 }),
+    { parent: louverPivot, castShadow: false },
+  );
+
+  const airflowGroup = new THREE.Group();
+  airflowGroup.visible = false;
+  sb.root.add(airflowGroup);
+  for (const offsetX of [-width * 0.28, 0, width * 0.28]) {
+    const pts = [
+      new THREE.Vector3(gx(cx + offsetX), y0 + 0.03, gz(frontZ + dir * 0.05)),
+      new THREE.Vector3(gx(cx + offsetX), y0 - 0.24, gz(frontZ + dir * 0.65)),
+      new THREE.Vector3(gx(cx + offsetX), y0 - 0.62, gz(frontZ + dir * 1.45)),
+      new THREE.Vector3(gx(cx + offsetX), y0 - 0.96, gz(frontZ + dir * 2.15)),
+    ];
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tubeGeo = new THREE.TubeGeometry(curve, 18, 0.028, 8, false);
+    const airMat = sb.getMaterial({
+      col: 0x72dcff,
+      emis: 0.85,
+      emisCol: 0x5ccfff,
+      rough: 0.35,
+      opacity: 0.45,
+      unique: true,
+    });
+    sb.addMesh(tubeGeo, airMat, { parent: airflowGroup, castShadow: false, receiveShadow: false });
+  }
+
+  const id = acId || `ac_${Math.round(cx * 10)}_${Math.round(cz * 10)}`;
+  sb.interactions.register({
+    id,
+    type: 'ac',
+    label: acLabel,
+    louverPivot,
+    louverClosed: 0,
+    louverOpen: dir > 0 ? -0.78 : 0.78,
+    airflowGroup,
+    open: false,
+    progress: 0,
+    flowPhase: 0,
+  }, [body, louverMesh]);
+
+  sb.meta.acUnits.push({ id, label: acLabel, cx, cz, y0, y1, faceDir, width });
 }
 
-// Authentic Singapore HDB System-4 (or taller System-5) Twin-Fan Outdoor Aircon Condenser on AC Ledge
-export function addOutdoorACUnit(sb, pal) {
+// Authentic Singapore HDB System-4 (or System-5) Outdoor Aircon Condenser
+export function addOutdoorACUnit(sb) {
   const isSys5 = Boolean(sb.state.dualLivingAC);
   const x0 = X.AC_W + 0.22, x1 = X.BATH_W - 0.16;
   const z0 = Z.BATH1_N + (isSys5 ? 0.26 : 0.36);
@@ -592,25 +862,20 @@ export function addOutdoorACUnit(sb, pal) {
   }
 }
 
-// =========================================================================
-// ANIMATED 3-BLADE SOLID-OAK DC CEILING FAN WITH INTEGRATED DIMMABLE LED!
-// =========================================================================
-export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.35) {
+// Tier 3: Interactive Animated 3-Blade Solid-Oak DC Ceiling Fan (Click to Cycle Speeds Off → Gentle → Med → Turbo!)
+export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.35, fanId = 'fan_room', fanLabel = 'Ceiling Fan') {
   if (!sb.state.showFans || sb.state.wallHeightMode !== 'full') return;
   const yCeil = 2.58;
 
-  // Fixed ceiling canopy + brushed-brass low-profile downrod
   sb.cylinder(lcx, yCeil - 0.065, lcz, yCeil, 0.058, 0.068, 18, { col: 0xf4f3ef, rough: 0.30, castShadow: false });
   sb.cylinder(lcx, yCeil - 0.165, lcz, yCeil - 0.055, 0.015, 0.015, 12, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
 
-  // Rotating fan rotor pivot centered cleanly at (gx(lcx), yCeil - 0.195, gz(lcz))
   const rotor = new THREE.Group();
   rotor.position.set(gx(lcx), yCeil - 0.195, gz(lcz));
   rotor.rotation.y = angleOffset;
   sb.root.add(rotor);
   sb.fanRotors.push(rotor);
 
-  // Motor drum housing (lathed around local Y=0)
   const hubPts = [
     new THREE.Vector2(0.088, -0.042),
     new THREE.Vector2(0.104, -0.012),
@@ -618,9 +883,8 @@ export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.
     new THREE.Vector2(0.068, 0.044),
   ];
   const hubGeo = new THREE.LatheGeometry(hubPts, 24);
-  sb.addMesh(hubGeo, sb.getMaterial({ col: 0xf6f5f1, rough: 0.28 }), { parent: rotor, castShadow: false });
+  const hubMesh = sb.addMesh(hubGeo, sb.getMaterial({ col: 0xf6f5f1, rough: 0.28 }), { parent: rotor, castShadow: false });
 
-  // Built-in 24W tri-tone frosted warm-LED hugger dome (main room light when Fans are ON!)
   const domePts = [
     new THREE.Vector2(0.002, -0.078),
     new THREE.Vector2(0.068, -0.068),
@@ -628,14 +892,13 @@ export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.
   ];
   const domeGeo = new THREE.LatheGeometry(domePts, 24);
   const lit = Boolean(sb.state.interiorLights);
-  sb.addMesh(domeGeo, sb.getMaterial({
+  const domeMesh = sb.addMesh(domeGeo, sb.getMaterial({
     col: lit ? 0xfff3d8 : 0xe4e2dc,
     rough: 0.65,
     emis: lit ? 1.85 : 0.0,
     emisCol: 0xffe4ad,
   }), { parent: rotor, castShadow: false });
 
-  // 3 Sculpted Aerodynamic Tapered Solid-Oak Airfoil Blades (smooth ExtrudeGeometry!)
   const bladeShape = new THREE.Shape();
   bladeShape.moveTo(0.085, -0.024);
   bladeShape.quadraticCurveTo(radius * 0.36, -0.072, radius * 0.78, -0.056);
@@ -652,8 +915,8 @@ export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.
     bevelSegments: 2,
     curveSegments: 14,
   });
-  bladeGeo.rotateX(Math.PI / 2); // Lay flat in XZ plane
-  bladeGeo.rotateX(0.14); // Authentic 8° aerodynamic pitch twist!
+  bladeGeo.rotateX(Math.PI / 2);
+  bladeGeo.rotateX(0.14);
 
   const bladeMat = sb.getMaterial({
     col: pal.wood,
@@ -663,21 +926,35 @@ export function addCeilingFan(sb, lcx, lcz, radius = 0.58, pal, angleOffset = 0.
     repeatY: 1.4,
   });
 
+  const hitMeshes = [hubMesh, domeMesh];
   for (let k = 0; k < 3; k++) {
     const holder = new THREE.Group();
     holder.rotation.y = (k * Math.PI * 2) / 3;
     const mesh = sb.addMesh(bladeGeo, bladeMat, { parent: holder, castShadow: true, receiveShadow: false });
     mesh.position.y = 0.005;
     rotor.add(holder);
+    hitMeshes.push(mesh);
   }
+
+  sb.interactions.register({
+    id: fanId,
+    type: 'fan',
+    label: fanLabel,
+    rotor,
+    speedIndex: 1,
+    speeds: [0, 1.35, 3.1, 5.6],
+    speedNames: ['Off', 'Gentle', 'Medium', 'Turbo'],
+    currentSpeed: 1.35,
+  }, hitMeshes);
+
+  sb.meta.ceilingFans.push({ id: fanId, label: fanLabel, cx: lcx, cz: lcz, radius });
 }
 
 // =========================================================================
 // FAN-SAFE SINGAPORE HDB BTO CEILING LIGHTING FIXTURES (4 STYLES)
 // =========================================================================
 
-// Slim Surface-Mounted Opal / Timber-Rim Flush Ceiling Lamp (HDB concrete-slab friendly!)
-export function addFlushLamp(sb, lcx, lcz, radius = 0.14, pal, woodRim = false) {
+export function addFlushLamp(sb, lcx, lcz, radius = 0.14, pal, woodRim = false, zone = 'room') {
   if (sb.state.wallHeightMode !== 'full' || !sb.state.interiorLights) return;
   const yCeil = 2.58;
   sb.cylinder(lcx, yCeil - 0.036, lcz, yCeil, radius, radius, 24, {
@@ -689,10 +966,10 @@ export function addFlushLamp(sb, lcx, lcz, radius = 0.14, pal, woodRim = false) 
   sb.cylinder(lcx, yCeil - 0.046, lcz, yCeil - 0.030, radius * 0.85, radius * 0.88, 24, {
     col: 0xfff5de, rough: 0.55, emis: 1.85, emisCol: 0xffe4ad, castShadow: false,
   });
+  sb.meta.ceilingLights.push({ kind: 'flush', zone, cx: lcx, cz: lcz, radius });
 }
 
-// Low-Profile Linear Surface LED Batten (Kitchen & Service Yard — zero false ceiling!)
-export function addLinearBatten(sb, x0, z0, x1, z1) {
+export function addLinearBatten(sb, x0, z0, x1, z1, zone = 'utility') {
   if (sb.state.wallHeightMode !== 'full' || !sb.state.interiorLights) return;
   const yCeil = 2.58;
   const alongZ = Math.abs(z1 - z0) >= Math.abs(x1 - x0);
@@ -707,10 +984,10 @@ export function addLinearBatten(sb, x0, z0, x1, z1) {
     alongZ ? x0 + 0.028 : bx1 - 0.02, yCeil - 0.024, alongZ ? bz1 - 0.02 : z0 + 0.028,
     { col: 0xfff5de, rough: 0.50, emis: 1.90, emisCol: 0xffe5b0, castShadow: false },
   );
+  sb.meta.ceilingLights.push({ kind: 'batten', zone, cx: (x0 + x1) * 0.5, cz: (z0 + z1) * 0.5 });
 }
 
-// Indirect Architectural Wall-Wash LED Pelmet (grazes walls cleanly away from ceiling fans — zero spinning shadow!)
-export function addWallCove(sb, x0, z0, x1, z1, pal) {
+export function addWallCove(sb, x0, z0, x1, z1, pal, zone = 'cove') {
   if (sb.state.wallHeightMode !== 'full' || !sb.state.interiorLights) return;
   const yCeil = 2.58;
   const alongZ = Math.abs(z1 - z0) >= Math.abs(x1 - x0);
@@ -725,20 +1002,20 @@ export function addWallCove(sb, x0, z0, x1, z1, pal) {
     alongZ ? x0 + 0.020 : bx1 - 0.04, yCeil - 0.092, alongZ ? bz1 - 0.04 : z0 + 0.020,
     { col: 0xffe6a8, rough: 0.45, emis: 2.25, emisCol: 0xffd788, castShadow: false },
   );
+  sb.meta.ceilingLights.push({ kind: 'cove', zone, cx: (x0 + x1) * 0.5, cz: (z0 + z1) * 0.5 });
 }
 
-// Satin-White Recessed Downlight (False Ceiling / Recessed mode)
-export function addDownlight(sb, lcx, lcz) {
+export function addDownlight(sb, lcx, lcz, zone = 'room') {
   if (sb.state.wallHeightMode !== 'full' || !sb.state.interiorLights) return;
   const yCeil = 2.58;
   sb.cylinder(lcx, yCeil - 0.014, lcz, yCeil, 0.056, 0.056, 18, { col: 0xf6f5f1, rough: 0.36, castShadow: false });
   sb.cylinder(lcx, yCeil - 0.020, lcz, yCeil - 0.011, 0.040, 0.040, 18, {
     col: 0xfff0cc, rough: 0.48, emis: 2.0, emisCol: 0xffde9e, castShadow: false,
   });
+  sb.meta.ceilingLights.push({ kind: 'downlight', zone, cx: lcx, cz: lcz });
 }
 
-// Slim Surface-Mounted Magnetic Track Light Rail + Gimbal Spotlights (strictly non-fan zones unless Fans are OFF!)
-export function addTrackLight(sb, x0, z0, x1, z1, spotCount = 3) {
+export function addTrackLight(sb, x0, z0, x1, z1, spotCount = 3, zone = 'utility') {
   if (sb.state.wallHeightMode !== 'full' || !sb.state.interiorLights) return;
   const yCeil = 2.58;
   const alongZ = Math.abs(z1 - z0) >= Math.abs(x1 - x0);
@@ -761,9 +1038,9 @@ export function addTrackLight(sb, x0, z0, x1, z1, spotCount = 3) {
     sb.cylinder(sx, yCeil - 0.082, sz, yCeil - 0.026, 0.021, 0.021, 14, { col: 0x222326, rough: 0.30, metal: 0.68, castShadow: false });
     sb.cylinder(sx, yCeil - 0.087, sz, yCeil - 0.079, 0.016, 0.016, 14, { col: 0xffefc6, rough: 0.40, emis: 2.35, emisCol: 0xffdb8e, castShadow: false });
   }
+  sb.meta.ceilingLights.push({ kind: 'track', zone, x0, z0, x1, z1, cx: (x0 + x1) * 0.5, cz: (z0 + z1) * 0.5 });
 }
 
-// Sheer Translucent Pleated Linen Curtains framing East Windows
 export function addSheerCurtain(sb, lx, z0, z1, wallCap) {
   if (sb.state.wallHeightMode === 'low') return;
   const h = Math.min(2.42, wallCap - 0.04);
@@ -778,7 +1055,6 @@ export function addSheerCurtain(sb, lx, z0, z1, wallCap) {
   }
 }
 
-// Realistic Black Ceramic Glass 3-Zone Induction Hob with Metallic Rings
 export function addInductionHob(sb, x0, z0, x1, z1, yTop = 0.88) {
   sb.pillBox(x0, yTop, z0, x1, yTop + 0.014, z1, {
     col: 0x141518, r: 0.015, bevTop: 0.004, rough: 0.10, metal: 0.20, clearcoat: 1.0, castShadow: false,
