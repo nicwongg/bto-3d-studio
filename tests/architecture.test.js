@@ -1,7 +1,8 @@
+import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { W, L, Z, createInitialState, PRESETS, PALETTES, WALK_SPOTS } from '../src/scene/constants.js';
+import { W, L, Z, gx, gz, lx, lz, createInitialState, PRESETS, PALETTES, WALK_SPOTS } from '../src/scene/constants.js';
 import { buildBTOUnit } from '../src/scene/buildUnit.js';
 import { isInsideUnitInterior } from '../src/scene/walkability.js';
 
@@ -15,6 +16,43 @@ function pointToSegmentDist(px, pz, x0, z0, x1, z1) {
   if (lenSq < 1e-9) return Math.hypot(px - x0, pz - z0);
   const t = Math.max(0, Math.min(1, ((px - x0) * dx + (pz - z0) * dz) / lenSq));
   return Math.hypot(px - (x0 + t * dx), pz - (z0 + t * dz));
+}
+
+function boxesOverlap(a, b, tol = 0.025) {
+  return (
+    Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x) > tol &&
+    Math.min(a.max.y, b.max.y) - Math.max(a.min.y, b.min.y) > tol &&
+    Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z) > tol
+  );
+}
+
+function collectSolidMeshes(root) {
+  root.updateMatrixWorld(true);
+  const list = [];
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.visible || obj.userData?.ignoreRaycast) return;
+    let hidden = false;
+    for (let p = obj.parent; p; p = p.parent) {
+      if (p.visible === false) { hidden = true; break; }
+    }
+    if (hidden) return;
+    const box = new THREE.Box3().setFromObject(obj);
+    const sz = box.getSize(new THREE.Vector3());
+    if (sz.x < 1e-4 && sz.y < 1e-4 && sz.z < 1e-4) return;
+    list.push({ mesh: obj, box, id: obj.userData?.interactId || '', name: obj.name || '' });
+  });
+  return list;
+}
+
+function applyDoorProgress(item, p) {
+  if (item.type === 'hinge') {
+    const axis = item.axis || 'y';
+    for (const pv of item.pivots) {
+      pv.group.rotation[axis] = pv.closedAngle + (pv.openAngle - pv.closedAngle) * p;
+    }
+  } else if (item.type === 'slide') {
+    item.group.position.lerpVectors(item.closedPos, item.openPos, p);
+  }
 }
 
 describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
@@ -123,7 +161,7 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
     }
   });
 
-  it('keeps freestanding fridge clear and Parallel Galley kitchen 100% walkable across all 4 kitchen layouts', () => {
+  it('keeps kitchen gooseneck sink tap cleanly below above-sink dish rack and dish rack below upper cabinets across all 4 kitchen layouts', () => {
     for (const kitchenMode of ['island', 'galley', 'open', 'glass']) {
       const unit = buildBTOUnit(MOCK_TEXTURES, {
         ...createInitialState(),
@@ -146,7 +184,17 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
 
       if (kitchenMode === 'glass') {
         expect(unit.interactions.get('door_kitchen_glass')).not.toBeNull();
+        // Freestanding fridge must stay strictly West of the Glass Partition at X = 2.55
+        expect(fb.x1).toBeLessThanOrEqual(2.50);
       }
+
+      // Vertical clearance: gooseneck faucet arch < dish rack base < upper cabinet underside
+      const { sinkFaucet, dishRack, sinkUpperCabY0 } = unit.meta;
+      expect(sinkFaucet, `sinkFaucet in ${kitchenMode}`).toBeDefined();
+      expect(dishRack, `dishRack in ${kitchenMode}`).toBeDefined();
+      expect(dishRack.y0 - sinkFaucet.y1, `faucet-to-rack gap in ${kitchenMode}`).toBeGreaterThanOrEqual(0.10);
+      expect(sinkUpperCabY0 - dishRack.y1, `rack-to-upper-cabinet gap in ${kitchenMode}`).toBeGreaterThanOrEqual(0.08);
+
       unit.builder.dispose();
     }
   });
@@ -175,42 +223,155 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
     cutUnit.builder.dispose();
   });
 
-  it('places every door hinge, seat, and Walk Mode spawn strictly inside unit bounds with valid human heights', () => {
+  it('places every door hinge (including both bi-fold bathroom doors), seat, and Walk Mode spawn strictly inside unit bounds', () => {
     for (const [key, spot] of Object.entries(WALK_SPOTS)) {
       expect(isInsideUnitInterior(spot.lx, spot.lz, 0.22), `WALK_SPOTS.${key}`).toBe(true);
     }
 
     for (const bed2Wall of ['solid', 'walkin']) {
-      for (const bed3Wall of ['solid', 'half', 'open']) {
-        const unit = buildBTOUnit(MOCK_TEXTURES, {
-          ...createInitialState(),
-          wallHeightMode: 'full',
-          bed2Wall,
-          bed3Wall,
-        });
+      const unit = buildBTOUnit(MOCK_TEXTURES, {
+        ...createInitialState(),
+        wallHeightMode: 'full',
+        bed2Wall,
+      });
 
-        // Right-side Bomb Shelter door hinge verification
-        const shelter = unit.meta.doors.find((d) => d.id === 'door_shelter');
-        expect(shelter).toBeDefined();
-        expect(shelter.hingeX).toBeGreaterThan(shelter.freeX);
+      // Both bathrooms MUST have interactive bi-fold doors
+      const bathMain = unit.meta.doors.find((d) => d.id === 'door_bath_main');
+      const bathCommon = unit.meta.doors.find((d) => d.id === 'door_bath_common');
+      expect(bathMain?.isBifold).toBe(true);
+      expect(bathCommon?.isBifold).toBe(true);
 
-        for (const d of unit.meta.doors) {
-          expect(d.hingeX).toBeGreaterThanOrEqual(0);
-          expect(d.hingeX).toBeLessThanOrEqual(W);
-          expect(d.hingeZ).toBeGreaterThanOrEqual(0);
-          expect(d.hingeZ).toBeLessThanOrEqual(L);
-          expect(d.span).toBeGreaterThanOrEqual(0.60);
-          expect(d.span).toBeLessThanOrEqual(1.10);
-        }
+      // Right-side Bomb Shelter door hinge verification
+      const shelter = unit.meta.doors.find((d) => d.id === 'door_shelter');
+      expect(shelter).toBeDefined();
+      expect(shelter.hingeX).toBeGreaterThan(shelter.freeX);
 
-        expect(unit.meta.seats.length).toBeGreaterThanOrEqual(10);
-        for (const s of unit.meta.seats) {
-          expect(isInsideUnitInterior(s.localPos[0], s.localPos[1], 0.18), `Seat ${s.id}`).toBe(true);
-          expect(s.seatHeight).toBeGreaterThanOrEqual(0.92);
-          expect(s.seatHeight).toBeLessThanOrEqual(1.25);
-        }
-        unit.builder.dispose();
+      for (const d of unit.meta.doors) {
+        expect(d.hingeX).toBeGreaterThanOrEqual(0);
+        expect(d.hingeX).toBeLessThanOrEqual(W);
+        expect(d.hingeZ).toBeGreaterThanOrEqual(0);
+        expect(d.hingeZ).toBeLessThanOrEqual(L);
+        expect(d.span).toBeGreaterThanOrEqual(0.50);
+        expect(d.span).toBeLessThanOrEqual(1.10);
       }
+
+      expect(unit.meta.seats.length).toBeGreaterThanOrEqual(10);
+      for (const s of unit.meta.seats) {
+        expect(isInsideUnitInterior(s.localPos[0], s.localPos[1], 0.18), `Seat ${s.id}`).toBe(true);
+        expect(s.seatHeight).toBeGreaterThanOrEqual(0.92);
+        expect(s.seatHeight).toBeLessThanOrEqual(1.25);
+      }
+      unit.builder.dispose();
+    }
+  });
+
+  it('guarantees ZERO 3D door-swing, door-on-door, and standing-desk collisions across all major layout combinations', () => {
+    const configs = [
+      { label: 'island+drybar', kitchenMode: 'island', brewMode: 'drybar', bed2Wall: 'solid' },
+      { label: 'galley+drybar', kitchenMode: 'galley', brewMode: 'drybar', bed2Wall: 'solid' },
+      { label: 'glass+drybar', kitchenMode: 'glass', brewMode: 'drybar', bed2Wall: 'solid' },
+      { label: 'open+peninsula', kitchenMode: 'open', brewMode: 'peninsula', bed2Wall: 'solid' },
+      { label: 'island+living_niche+walkin', kitchenMode: 'island', brewMode: 'living_niche', bed2Wall: 'walkin' },
+    ];
+
+    for (const cfg of configs) {
+      const unit = buildBTOUnit(MOCK_TEXTURES, {
+        ...createInitialState(),
+        wallHeightMode: 'full',
+        dualLivingAC: true,
+        kitchenMode: cfg.kitchenMode,
+        brewMode: cfg.brewMode,
+        bed2Wall: cfg.bed2Wall,
+      });
+
+      const doors = unit.interactions.getAll().filter((i) => (i.type === 'hinge' || i.type === 'slide') && !i.id.startsWith('lid_'));
+      expect(doors.length, `${cfg.label} door count`).toBeGreaterThanOrEqual(cfg.bed2Wall === 'walkin' ? 10 : 12);
+
+      // Test every door at 50% and 100% open simultaneously (catches door-vs-furniture AND door-vs-door clashes!)
+      for (const prog of [0.5, 1.0]) {
+        for (const d of doors) applyDoorProgress(d, prog);
+        const solids = collectSolidMeshes(unit.root);
+
+        for (const d of doors) {
+          const doorMeshes = solids.filter((s) => s.id === d.id);
+          expect(doorMeshes.length, `${d.id} meshes`).toBeGreaterThan(0);
+
+          // Doorway hinge/jamb position for filtering out the wall framing directly touching the hinge pin
+          const metaDoor = unit.meta.doors.find((md) => md.id === d.id);
+          const hingeGX = metaDoor ? gx(metaDoor.hingeX) : null;
+          const hingeGZ = metaDoor ? gz(metaDoor.hingeZ) : null;
+
+          for (const dm of doorMeshes) {
+            for (const other of solids) {
+              if (other.id === d.id) continue;
+              // Skip floor slab beneath doors (y <= 0.025)
+              if (other.box.max.y <= 0.025) continue;
+              if (!boxesOverlap(dm.box, other.box, 0.025)) continue;
+
+              // Allow physical hinge-jamb / appliance-body / lintel contact on non-interactive structural shells
+              const isOwnBodyContact =
+                (d.id === 'door_fridge' || d.id === 'door_washer' || d.id === 'door_dryer' || d.id.startsWith('door_wardrobe_')) &&
+                !other.id &&
+                dm.box.clone().intersect(other.box).getSize(new THREE.Vector3()).x < 0.06 &&
+                dm.box.clone().intersect(other.box).getSize(new THREE.Vector3()).z < 0.06;
+              if (isOwnBodyContact) continue;
+
+              // Allow structural/partition wall jamb right at the hinge pin (<= 0.14m from hinge)
+              const inter = dm.box.clone().intersect(other.box);
+              const ic = inter.getCenter(new THREE.Vector3());
+              const isWall = other.name === 'structural_walls' || other.name === 'partition_walls';
+              const nearHingeWall =
+                isWall &&
+                hingeGX !== null &&
+                Math.hypot(ic.x - hingeGX, ic.z - hingeGZ) < 0.14;
+              if (nearHingeWall) continue;
+
+              // Allow glass sliding kitchen door overlapping only the parallel fixed glass pane it slides behind
+              if (d.id === 'door_kitchen_glass' && other.name === 'glass') continue;
+
+              throw new Error(
+                `Collision in [${cfg.label}] @ ${Math.round(prog * 100)}% open: ` +
+                `${d.id} overlaps ${other.id || other.name || 'mesh'} at local ` +
+                `(${lx(ic.x).toFixed(2)}, ${ic.y.toFixed(2)}, ${lz(ic.z).toFixed(2)}) ` +
+                `size=${inter.getSize(new THREE.Vector3()).toArray().map((n) => n.toFixed(3)).join('x')}`
+              );
+            }
+          }
+        }
+      }
+
+      // Reset doors closed, then verify motorized standing desks raised to 112 cm (+0.38m) have ZERO collisions!
+      for (const d of doors) applyDoorProgress(d, 0);
+      const deskIds = cfg.bed2Wall === 'walkin' ? ['desk_his'] : ['desk_his', 'desk_her'];
+      for (const deskId of deskIds) {
+        const desk = unit.interactions.get(deskId);
+        expect(desk).not.toBeNull();
+        desk.topGroup.position.y = desk.maxLift;
+      }
+      const deskSolids = collectSolidMeshes(unit.root);
+      for (const deskId of deskIds) {
+        const desk = unit.interactions.get(deskId);
+        const topSet = new Set();
+        desk.topGroup.traverse((o) => { if (o.isMesh) topSet.add(o); });
+        const liftedMeshes = deskSolids.filter((s) => topSet.has(s.mesh));
+        for (const lm of liftedMeshes) {
+          for (const other of deskSolids) {
+            if (topSet.has(other.mesh)) continue;
+            // Telescoping motorized legs enter desk top bracket cleanly
+            if (other.id === deskId) continue;
+            if (!boxesOverlap(lm.box, other.box, 0.025)) continue;
+            const inter = lm.box.clone().intersect(other.box);
+            const ic = inter.getCenter(new THREE.Vector3());
+            throw new Error(
+              `Standing Desk collision in [${cfg.label}]: ${deskId} raised overlaps ` +
+              `${other.id || other.name || 'mesh'} at local (${lx(ic.x).toFixed(2)}, ${ic.y.toFixed(2)}, ${lz(ic.z).toFixed(2)})`
+            );
+          }
+        }
+      }
+
+      unit.builder.dispose();
     }
   });
 });
+

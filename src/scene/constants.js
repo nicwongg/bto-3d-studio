@@ -41,8 +41,7 @@ export const Z = {
 export function createInitialState() {
   return {
     preset: 'flex_3br',
-    bed3Wall: 'solid',       // 'solid' | 'half' | 'open'
-    bed2Wall: 'solid',       // 'solid' | 'walkin'
+    bed2Wall: 'solid',       // 'solid' (Her WFH Room) | 'walkin' (Walk-In Wardrobe)
     kitchenMode: 'island',   // 'island' | 'galley' | 'open' | 'glass'
     brewMode: 'drybar',      // 'drybar' | 'peninsula' | 'living_niche'
     concealHS: true,
@@ -65,8 +64,7 @@ export function createInitialState() {
 export const PRESETS = {
   flex_3br: {
     name: 'His & Hers WFH',
-    note: 'Zero hacking: individual His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, side PC & Herman Miller Aeron) + Her WFH (standing desk, 32" monitor & MacBook Air), freestanding fridge + dish rack, and Coffee/Matcha Dry Bar.',
-    bed3Wall: 'solid',
+    note: 'Zero hacking: solid-walled His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, side PC & Herman Miller Aeron) + Her WFH (standing desk, 32" monitor & MacBook Air), L + Peninsula kitchen, and Coffee/Matcha Dry Bar.',
     bed2Wall: 'solid',
     kitchenMode: 'island',
     brewMode: 'drybar',
@@ -77,7 +75,6 @@ export const PRESETS = {
   master_suite: {
     name: 'Master Suite',
     note: 'Merges Bedroom 2 into Main Bedroom as a hotel-style walk-in wardrobe & vanity, while keeping Bedroom 3 solid-walled as His WFH room.',
-    bed3Wall: 'solid',
     bed2Wall: 'walkin',
     kitchenMode: 'island',
     brewMode: 'drybar',
@@ -85,10 +82,9 @@ export const PRESETS = {
     showStructural: false,
     isBare: false,
   },
-  half_lounge: {
-    name: 'Half-Wall Study',
-    note: 'Replaces His WFH living wall with a solid 1.05m timber-capped half-wall (no glass) — keeps His standing desk private while bringing extra daylight into the Living Room, plus Her private WFH room.',
-    bed3Wall: 'half',
+  galley_wfh: {
+    name: 'Parallel Galley WFH',
+    note: 'Zero hacking: individual solid-walled His & Hers WFH rooms paired with a walkable Parallel Galley kitchen (freestanding SW fridge + full-height induction spine) and Bath-2-plumbed Coffee/Matcha Dry Bar.',
     bed2Wall: 'solid',
     kitchenMode: 'galley',
     brewMode: 'drybar',
@@ -98,8 +94,7 @@ export const PRESETS = {
   },
   bare: {
     name: 'Bare BTO Handover',
-    note: 'No-OCS HDB handover condition: bare cement screed floors, zero bedroom doors, standard bathroom sanitary fittings, open-air drying ledge, and red-highlighted structural walls.',
-    bed3Wall: 'solid',
+    note: 'No-OCS HDB handover condition: bare cement screed floors, zero bedroom doors, standard bathroom bi-fold doors & sanitary fittings, open-air drying ledge, and red-highlighted structural walls.',
     bed2Wall: 'solid',
     kitchenMode: 'open',
     brewMode: 'peninsula',

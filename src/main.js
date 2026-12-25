@@ -705,7 +705,6 @@ document.querySelectorAll('.preset-btn').forEach((btn) => btn.addEventListener('
   if (seatState.active) standUp(false);
   const p = PRESETS[btn.dataset.preset];
   state.preset = btn.dataset.preset;
-  state.bed3Wall = p.bed3Wall;
   state.bed2Wall = p.bed2Wall;
   state.kitchenMode = p.kitchenMode;
   state.brewMode = p.brewMode || 'drybar';

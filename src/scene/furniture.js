@@ -323,49 +323,60 @@ export function addToilet(sb, cx, cz, faceDir, pal, wcKey = 'main') {
   sb.meta.toilets.push({ id: wcKey, cx, cz, frontZ: bcz + dir * 0.20, faceDir });
 }
 
-// Brushed-Brass Kitchen Gooseneck Faucet
+// Brushed-Brass Kitchen Gooseneck Faucet (realistic 30cm arch height, cleanly clear of above-sink dish rack!)
 export function addGooseneckFaucet(sb, cx, cz, yBase, pal) {
-  sb.cylinder(cx, yBase, cz, yBase + 0.05, 0.024, 0.020, 12, { col: pal.brass, rough: 0.20, metal: 0.90 });
+  sb.cylinder(cx, yBase, cz, yBase + 0.045, 0.022, 0.018, 12, { col: pal.brass, rough: 0.20, metal: 0.90 });
   sb.tube([
     [cx, yBase + 0.04, cz],
-    [cx, yBase + 0.26, cz],
-    [cx + 0.04, yBase + 0.34, cz],
-    [cx + 0.14, yBase + 0.35, cz],
-    [cx + 0.19, yBase + 0.27, cz],
-    [cx + 0.20, yBase + 0.21, cz],
-  ], 0.011, 20, 10, { col: pal.brass, rough: 0.18, metal: 0.92 });
+    [cx, yBase + 0.22, cz],
+    [cx + 0.04, yBase + 0.295, cz],
+    [cx + 0.135, yBase + 0.30, cz],
+    [cx + 0.185, yBase + 0.23, cz],
+    [cx + 0.195, yBase + 0.175, cz],
+  ], 0.010, 20, 10, { col: pal.brass, rough: 0.18, metal: 0.92 });
+  sb.meta.sinkFaucet = { cx, cz, y0: yBase, y1: yBase + 0.31 };
 }
 
-// 2-Tier Matte-Black Above-Sink Plate & Cutlery Drying Rack
+// 2-Tier Matte-Black Above-Sink Plate & Cutlery Drying Rack (upright slotted plates, cleanly above gooseneck faucet!)
 export function addAboveSinkDishRack(sb, wallX, z0, z1, yBase) {
   const metal = { col: 0x1e2023, rough: 0.30, metal: 0.82 };
   const depth = 0.27;
+  const tier2 = yBase + 0.22;
   for (const sz of [z0 + 0.03, z1 - 0.03]) {
-    sb.furn(wallX, yBase, sz - 0.01, wallX + 0.02, yBase + 0.42, sz + 0.01, metal);
+    sb.furn(wallX, yBase, sz - 0.01, wallX + 0.02, yBase + 0.36, sz + 0.01, metal);
     sb.furn(wallX, yBase, sz - 0.01, wallX + depth, yBase + 0.016, sz + 0.01, metal);
-    sb.furn(wallX, yBase + 0.26, sz - 0.01, wallX + depth, yBase + 0.276, sz + 0.01, metal);
+    sb.furn(wallX, tier2, sz - 0.01, wallX + depth, tier2 + 0.016, sz + 0.01, metal);
   }
-  for (const sy of [yBase, yBase + 0.26]) {
+  for (const sy of [yBase, tier2]) {
     for (const rx of [wallX + 0.05, wallX + 0.14, wallX + 0.24]) {
       sb.furn(rx, sy, z0 + 0.03, rx + 0.012, sy + 0.012, z1 - 0.03, metal);
     }
-    sb.furn(wallX + depth - 0.012, sy, z0 + 0.03, wallX + depth, sy + 0.055, z1 - 0.03, metal);
+    sb.furn(wallX + depth - 0.012, sy, z0 + 0.03, wallX + depth, sy + 0.050, z1 - 0.03, metal);
   }
+  // 6 vertical slotted ceramic drying plates on upper tier (zero plate-on-plate overlap!)
+  const plateGeo = new THREE.CylinderGeometry(0.088, 0.088, 0.012, 20);
+  plateGeo.rotateX(Math.PI / 2);
+  sb.geometries.push(plateGeo);
   for (let i = 0; i < 6; i++) {
-    const pz = z0 + 0.10 + i * 0.055;
-    sb.cylinder(wallX + 0.14, yBase + 0.275, pz, yBase + 0.289, 0.095, 0.095, 16, {
-      col: i % 2 === 0 ? 0xfbf9f5 : 0xebe4d8, rough: 0.16, clearcoat: 0.6,
-    });
+    const pz = z0 + 0.11 + i * 0.062;
+    const pm = sb.addMesh(
+      plateGeo,
+      sb.getMaterial({ col: i % 2 === 0 ? 0xfbf9f5 : 0xebe4d8, rough: 0.16, clearcoat: 0.6 }),
+      { castShadow: false },
+    );
+    pm.position.set(gx(wallX + 0.14), tier2 + 0.095, gz(pz));
   }
+  // 2 ceramic bowls + cutlery cup on lower tier
   for (const bz of [z0 + 0.16, z0 + 0.34]) {
     sb.lathe(wallX + 0.14, bz, [[0.035, yBase + 0.016], [0.068, yBase + 0.05], [0.072, yBase + 0.082]], 14, {
       col: 0xf7f4ee, rough: 0.18, clearcoat: 0.5,
     });
   }
-  sb.cylinder(wallX + 0.15, yBase + 0.016, z1 - 0.13, yBase + 0.14, 0.044, 0.048, 12, metal);
+  sb.cylinder(wallX + 0.15, yBase + 0.016, z1 - 0.13, yBase + 0.135, 0.044, 0.048, 12, metal);
   for (const [dx, dz] of [[-0.015, -0.01], [0.012, 0.012], [0.0, -0.016]]) {
-    sb.cylinder(wallX + 0.15 + dx, yBase + 0.09, z1 - 0.13 + dz, yBase + 0.22, 0.005, 0.005, 6, { col: 0xd0d3d8, rough: 0.20, metal: 0.90 });
+    sb.cylinder(wallX + 0.15 + dx, yBase + 0.085, z1 - 0.13 + dz, yBase + 0.195, 0.005, 0.005, 6, { col: 0xd0d3d8, rough: 0.20, metal: 0.90 });
   }
+  sb.meta.dishRack = { x0: wallX, x1: wallX + depth, z0, z1, y0: yBase, y1: tier2 + 0.185 };
 }
 
 // 100% Freestanding Openable Satin Brushed-Titanium French-Door Fridge (Real Dual Swing Doors + Chilled Interior!)

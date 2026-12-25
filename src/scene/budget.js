@@ -39,12 +39,9 @@ export function calculateBudget(state) {
     ? ['Electrical, Plumbing & Limewash Plaster', lightBudget[1] + 0.8, lightBudget[2] + 1.2]
     : lightBudget);
 
-  let hackMin = 0;
-  let hackMax = 0;
-  if (state.bed3Wall !== 'solid') { hackMin += 1.5; hackMax += 2.3; }
-  if (state.bed2Wall === 'walkin') { hackMin += 1.4; hackMax += 2.2; }
-  if (hackMin > 0) raw.push(['HDB Permit, Hacking & Make-Good', hackMin, hackMax]);
-  if (state.bed3Wall === 'half') raw.push(['Half-Wall Plastering & Timber Ledge Cap', 0.9, 1.5]);
+  if (state.bed2Wall === 'walkin') {
+    raw.push(['HDB Permit, Hacking & Make-Good', 1.4, 2.2]);
+  }
   if (state.kitchenMode === 'glass') raw.push(['Kitchen Glass Sliding Door', 2.4, 3.4]);
 
   const kitBudget = {

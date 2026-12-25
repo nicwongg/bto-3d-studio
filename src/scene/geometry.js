@@ -610,6 +610,101 @@ export class StudioBuilder {
     return item;
   }
 
+  // Authentic Singapore HDB 2-Leaf Bi-Fold Bathroom Door (folds cleanly inward only half-width!)
+  bifoldDoor({
+    id,
+    label,
+    hingeX,
+    hingeZ,
+    freeZ,
+    h,
+    frameCol = 0x2a2c30,
+    panelCol = 0xe8e4dc,
+    handleCol = 0xc7a258,
+    foldInwardWest = true,
+    isDoorGroup = true,
+  }) {
+    const maxH = this.getWallMaxH();
+    const dh = Math.min(h, maxH);
+    if (dh < 0.05) return null;
+
+    const dz = freeZ - hingeZ;
+    const span = Math.abs(dz);
+    const halfSpan = span * 0.5;
+    const dirZ = Math.sign(dz) || -1;
+    const thick = 0.032;
+    const ft = 0.028;
+
+    // Slim top aluminum glide track across doorway (leaves hang cleanly underneath!)
+    const hasTrack = dh >= h - 0.05;
+    if (hasTrack) {
+      this.furn(hingeX - 0.026, dh - 0.024, Math.min(hingeZ, freeZ), hingeX + 0.026, dh + 0.008, Math.max(hingeZ, freeZ), {
+        col: frameCol, rough: 0.34, metal: 0.68, castShadow: false,
+      });
+    }
+    const leafH = hasTrack ? Math.max(0.05, dh - 0.028) : dh;
+
+    const frameMat = this.getMaterial({ col: frameCol, rough: 0.32, metal: 0.68 });
+    const panelMat = this.getMaterial({ col: panelCol, tex: 'fluted', rough: 0.52, repeatX: 0.6, repeatY: 1.4 });
+    const handleMat = this.getMaterial({ col: handleCol, rough: 0.24, metal: 0.88 });
+    const hitMeshes = [];
+
+    const buildHalfLeaf = (parent, withHandle) => {
+      const leafSpan = Math.max(0.05, halfSpan - 0.004);
+      const cz = dirZ * (leafSpan * 0.5);
+      const panel = this.addMesh(new THREE.BoxGeometry(thick * 0.55, Math.max(0.04, leafH - ft * 2), Math.max(0.04, leafSpan - ft * 2)), panelMat, { parent, name: 'doors' });
+      panel.position.set(0, leafH * 0.5, cz);
+      const topBar = this.addMesh(new THREE.BoxGeometry(thick, ft, leafSpan), frameMat, { parent, castShadow: false });
+      topBar.position.set(0, leafH - ft * 0.5, cz);
+      const botBar = this.addMesh(new THREE.BoxGeometry(thick, ft, leafSpan), frameMat, { parent, castShadow: false });
+      botBar.position.set(0, ft * 0.5, cz);
+      const stile1 = this.addMesh(new THREE.BoxGeometry(thick, leafH, ft), frameMat, { parent, castShadow: false });
+      stile1.position.set(0, leafH * 0.5, dirZ * (ft * 0.5));
+      const stile2 = this.addMesh(new THREE.BoxGeometry(thick, leafH, ft), frameMat, { parent, castShadow: false });
+      stile2.position.set(0, leafH * 0.5, dirZ * (leafSpan - ft * 0.5));
+      hitMeshes.push(panel, topBar, botBar, stile1, stile2);
+
+      if (withHandle && leafH > 1.0) {
+        const hBar = this.addMesh(new THREE.BoxGeometry(0.072, 0.14, 0.018), handleMat, { parent, castShadow: false });
+        hBar.position.set(0, 1.00, dirZ * (leafSpan - 0.065));
+        hitMeshes.push(hBar);
+      }
+    };
+
+    // Outer hinged leaf pivoting at jamb (hingeX, hingeZ)
+    const pivot1 = new THREE.Group();
+    pivot1.position.set(gx(hingeX), 0, gz(hingeZ));
+    this.root.add(pivot1);
+    buildHalfLeaf(pivot1, false);
+
+    // Inner folding leaf hinged to center seam of outer leaf (rotates -2x so tip glides straight along track!)
+    const pivot2 = new THREE.Group();
+    pivot2.position.set(0, 0, dirZ * halfSpan);
+    pivot1.add(pivot2);
+    buildHalfLeaf(pivot2, true);
+
+    // Verify fold direction: for dirZ = -1 (leaf extends -Z), +Y rotation moves -Z tip toward -X (West inside bathroom!)
+    const open1 = (dirZ < 0 ? 1 : -1) * (foldInwardWest ? 1.42 : -1.42);
+    const open2 = -2 * open1;
+
+    const item = this.interactions.register({
+      id,
+      type: 'hinge',
+      label,
+      axis: 'y',
+      pivots: [
+        { group: pivot1, closedAngle: 0, openAngle: open1 },
+        { group: pivot2, closedAngle: 0, openAngle: open2 },
+      ],
+      open: false,
+      progress: 0,
+      isDoorGroup,
+    }, hitMeshes);
+
+    this.meta.doors.push({ id, label, hingeX, hingeZ, freeX: hingeX, freeZ, span, openAngle: open1, isBifold: true });
+    return item;
+  }
+
   // Interactive Sliding Glass Partition Panel (e.g., Glass Enclosed Kitchen Door)
   slidingGlassDoor({ id, label, x, z0, z1, y0 = 0, y1 = 2.60, slideDeltaZ = -0.92, frameCol = 0x222326 }) {
     const maxH = this.getWallMaxH();

@@ -132,23 +132,23 @@ export function buildBTOUnit(textures, state) {
 
   if (state.concealHS && !bare) {
     sb.furn(X.FOYER_W + 0.12, 0, Z.HS_N - 0.18, 3.24, wallCap, Z.HS_N - 0.09, { tex: 'fluted', topTex: null, col: pal.wood, topCol: pal.woodDark, rough: 0.46, uvScale: 1.4 });
-    sb.furn(4.09, 0, Z.HS_N - 0.18, X.HS_E + 0.18, wallCap, Z.HS_N - 0.09, { tex: 'fluted', topTex: null, col: pal.wood, topCol: pal.woodDark, rough: 0.46, uvScale: 1.4 });
+    sb.furn(4.13, 0, Z.HS_N - 0.18, X.HS_E + 0.18, wallCap, Z.HS_N - 0.09, { tex: 'fluted', topTex: null, col: pal.wood, topCol: pal.woodDark, rough: 0.46, uvScale: 1.4 });
     sb.furn(X.HS_E + 0.10, 0, Z.HS_N - 0.18, X.HS_E + 0.19, wallCap, Z.SOUTH - 0.10, { tex: 'fluted', topTex: null, col: pal.wood, topCol: pal.woodDark, rough: 0.46, uvScale: 1.4 });
     if (state.interiorLights && state.wallHeightMode !== 'low') {
       sb.furn(X.HS_E + 0.175, 0.06, Z.HS_N - 0.19, X.HS_E + 0.20, wallCap - 0.04, Z.HS_N - 0.165, { col: 0xffe0a3, emis: 1.8, castShadow: false });
     }
-    // Interactive Concealed Fluted-Oak Bomb Shelter Door (right-side hinge at x=4.08, swings North!)
+    // Interactive Concealed Fluted-Oak Bomb Shelter Door (right-side hinge at x=4.08, clean shadow reveal clear of right panel!)
     sb.hingedDoor({
       id: 'door_shelter',
       label: 'Bomb Shelter Door (Concealed)',
       hingeX: 4.08,
-      hingeZ: Z.HS_N - 0.14,
+      hingeZ: Z.HS_N - 0.16,
       freeX: 3.25,
-      freeZ: Z.HS_N - 0.14,
+      freeZ: Z.HS_N - 0.16,
       h: wallCap,
       col: pal.wood,
       tex: 'fluted',
-      thick: 0.085,
+      thick: 0.056,
       openAngle: -1.45,
       handleCol: pal.brass,
     });
@@ -224,7 +224,7 @@ export function buildBTOUnit(textures, state) {
     sb.wall(X.WEST, Z.SY_KIT, X.BATH_W, Z.SY_KIT, { structural: false, y0: 2.15, y1: 2.60, thick: 0.14 });
   }
 
-  // Bathrooms & Air-Con Ledge
+  // Bathrooms, Interactive Singapore HDB Bi-Fold Toilet Doors & Air-Con Ledge
   sb.wall(X.COR_W, Z.NORTH, X.COR_W, Z.BATH1_N, { structural: true });
   sb.wall(X.BATH_W, Z.BATH1_N, X.COR_W, Z.BATH1_N, { structural: true });
   sb.wall(X.BATH_W, Z.BATH1_N, X.BATH_W, Z.BATH2_S, { structural: true, thick: 0.14 });
@@ -237,18 +237,44 @@ export function buildBTOUnit(textures, state) {
   sb.wall(X.COR_W, Z.BATH1_N, X.COR_W, 2.66, { structural: false });
   sb.wall(X.COR_W, 3.40, X.COR_W, Z.BATH12, { structural: false });
   sb.wall(X.COR_W, 2.66, X.COR_W, 3.40, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
+  sb.bifoldDoor({
+    id: 'door_bath_main',
+    label: 'Main Bath Bi-Fold Door',
+    hingeX: X.COR_W,
+    hingeZ: 3.40,
+    freeZ: 2.66,
+    h: doorH,
+    frameCol: bare ? 0x8e949c : pal.metal,
+    panelCol: bare ? 0xe4e3de : pal.cabinet,
+    handleCol: pal.brass,
+    foldInwardWest: true, // Folds cleanly 37cm inward West: clear of shower glass, vanity & corridor doors!
+  });
+
   sb.wall(X.COR_W, Z.BATH12, X.COR_W, 5.26, { structural: false });
   sb.wall(X.COR_W, 5.98, X.COR_W, Z.BATH2_S, { structural: false });
   sb.wall(X.COR_W, 5.26, X.COR_W, 5.98, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
+  sb.bifoldDoor({
+    id: 'door_bath_common',
+    label: 'Common Bath Bi-Fold Door',
+    hingeX: X.COR_W,
+    hingeZ: 5.98,
+    freeZ: 5.26,
+    h: doorH,
+    frameCol: bare ? 0x8e949c : pal.metal,
+    panelCol: bare ? 0xe4e3de : pal.cabinet,
+    handleCol: pal.brass,
+    foldInwardWest: true, // Folds cleanly 36cm inward West: clear of WC, vanity & corridor doors!
+  });
+
   sb.glassWall(X.AC_W, Z.BATH1_N, X.AC_W, Z.BATH12, 0.0, 1.05, yardFrame, 2);
   sb.glassWall(X.AC_W, Z.BATH1_N, X.BATH_W, Z.BATH1_N, 0.0, 1.05, yardFrame, 1);
   addOutdoorACUnit(sb);
 
-  // --- 4. INTERNAL BEDROOM & WFH STUDY WALLS & INTERACTIVE FULL-HEIGHT DOORS ---
+  // --- 4. INTERNAL BEDROOM & WFH ROOM WALLS & INTERACTIVE FULL-HEIGHT DOORS ---
   if (state.bed2Wall === 'solid') {
     sb.wall(X.COR_E, Z.MB_B2, 8.48, Z.MB_B2, { structural: false });
-    sb.wall(X.COR_E, Z.MB_B2, X.COR_E, 5.36, { structural: false });
-    sb.wall(X.COR_E, 6.20, X.COR_E, Z.B2_B3, { structural: false });
+    sb.wall(X.COR_E, Z.MB_B2, X.COR_E, 5.26, { structural: false });
+    sb.wall(X.COR_E, 6.10, X.COR_E, Z.B2_B3, { structural: false });
     if (!bare) {
       sb.hingedDoor({
         id: 'door_master',
@@ -259,21 +285,21 @@ export function buildBTOUnit(textures, state) {
         freeZ: Z.BATH12,
         h: fullDoorH,
         col: pal.wood,
-        openAngle: -1.45, // Swings North into Master hallway!
+        openAngle: -1.45, // Swings North into Master hallway, clear of inward-folding Main Bath door!
       });
       sb.hingedDoor({
         id: 'door_bed2',
         label: 'Her WFH Room Door',
         hingeX: X.COR_E,
-        hingeZ: 6.20,
+        hingeZ: 6.10,
         freeX: X.COR_E,
-        freeZ: 5.36,
+        freeZ: 5.26,
         h: fullDoorH,
         col: pal.wood,
-        openAngle: -1.45, // Swings East into Her WFH Room clear of wardrobe!
+        openAngle: -1.45, // Swings East into Her WFH Room: 8cm clear of South AC trunking & 12cm clear of wardrobe!
       });
     } else {
-      sb.wall(X.COR_E, 5.36, X.COR_E, 6.20, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
+      sb.wall(X.COR_E, 5.26, X.COR_E, 6.10, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
     }
   } else {
     sb.wall(X.COR_E, Z.MB_B2, X.COR_E, Z.B2_B3, { structural: false });
@@ -294,74 +320,67 @@ export function buildBTOUnit(textures, state) {
 
   sb.wall(X.COR_E, Z.B2_B3, 8.48, Z.B2_B3, { structural: false });
 
-  if (state.bed3Wall === 'solid') {
-    sb.wall(X.COR_E, Z.B3_LIV, 8.48, Z.B3_LIV, { structural: false });
-    sb.wall(X.COR_E, Z.B2_B3, X.COR_E, 6.40, { structural: false });
-    sb.wall(X.COR_E, 7.24, X.COR_E, Z.B3_LIV, { structural: false });
-    if (!bare) {
-      sb.hingedDoor({
-        id: 'door_study',
-        label: 'His WFH Room Door',
-        hingeX: X.COR_E,
-        hingeZ: 6.40,
-        freeX: X.COR_E,
-        freeZ: 7.24,
-        h: fullDoorH,
-        col: pal.wood,
-        openAngle: 1.45, // Swings East into His WFH Room clear of desk!
-      });
-      if (state.wallHeightMode !== 'low') {
-        const artTop = Math.min(2.02, wallCap - 0.08);
-        if (artTop > 1.25) {
-          sb.furn(6.18, 1.12, Z.B3_LIV + 0.06, 7.62, artTop, Z.B3_LIV + 0.095, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
-          sb.furn(6.24, 1.18, Z.B3_LIV + 0.09, 7.56, artTop - 0.06, Z.B3_LIV + 0.105, { tex: 'artwork', fitUV: true, col: 0xffffff, rough: 0.78 });
-          const sconceOn = Boolean(state.interiorLights);
-          const sconceBulbs = [];
-          for (const sx of [5.90, 7.90]) {
-            sb.furn(sx - 0.025, 1.24, Z.B3_LIV + 0.06, sx + 0.025, 1.32, Z.B3_LIV + 0.085, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
-            sb.furn(sx - 0.008, 1.27, Z.B3_LIV + 0.08, sx + 0.008, 1.29, Z.B3_LIV + 0.14, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
-            const bulb = sb.cylinder(sx, 1.28, Z.B3_LIV + 0.14, 1.44, 0.052, 0.036, 14, {
-              col: sconceOn ? 0xfff3d9 : 0xe4dfd4, rough: 0.80, emis: sconceOn ? 1.45 : 0.0, emisCol: 0xffe4aa, castShadow: false, unique: true,
-            });
-            sconceBulbs.push(bulb);
-          }
-          sb.interactions.register({
-            id: 'lamp_sconces',
-            type: 'lamp',
-            label: 'Sofa Wall Sconces',
-            targets: sconceBulbs,
-            on: sconceOn,
-            onColor: 0xfff3d9,
-            offColor: 0xe4dfd4,
-            onEmissive: 0xffe4aa,
-            onIntensity: 1.45,
-          }, sconceBulbs);
+  // Solid His WFH Room <-> Living Room Partition Wall (always solid, zero glass!)
+  sb.wall(X.COR_E, Z.B3_LIV, 8.48, Z.B3_LIV, { structural: false });
+  sb.wall(X.COR_E, Z.B2_B3, X.COR_E, 6.50, { structural: false });
+  sb.wall(X.COR_E, 7.34, X.COR_E, Z.B3_LIV, { structural: false });
+  if (!bare) {
+    sb.hingedDoor({
+      id: 'door_study',
+      label: 'His WFH Room Door',
+      hingeX: X.COR_E,
+      hingeZ: 6.50,
+      freeX: X.COR_E,
+      freeZ: 7.34,
+      h: fullDoorH,
+      col: pal.wood,
+      openAngle: 1.45, // Swings East into His WFH Room: 8cm clear of North AC trunking & 24cm clear of credenza!
+    });
+    if (state.wallHeightMode !== 'low') {
+      const artTop = Math.min(2.02, wallCap - 0.08);
+      if (artTop > 1.25) {
+        sb.furn(6.18, 1.12, Z.B3_LIV + 0.06, 7.62, artTop, Z.B3_LIV + 0.095, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+        sb.furn(6.24, 1.18, Z.B3_LIV + 0.09, 7.56, artTop - 0.06, Z.B3_LIV + 0.105, { tex: 'artwork', fitUV: true, col: 0xffffff, rough: 0.78 });
+        const sconceOn = Boolean(state.interiorLights);
+        const sconceBulbs = [];
+        for (const sx of [5.90, 7.90]) {
+          sb.furn(sx - 0.025, 1.24, Z.B3_LIV + 0.06, sx + 0.025, 1.32, Z.B3_LIV + 0.085, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
+          sb.furn(sx - 0.008, 1.27, Z.B3_LIV + 0.08, sx + 0.008, 1.29, Z.B3_LIV + 0.14, { col: pal.brass, rough: 0.22, metal: 0.90, castShadow: false });
+          const bulb = sb.cylinder(sx, 1.28, Z.B3_LIV + 0.14, 1.44, 0.052, 0.036, 14, {
+            col: sconceOn ? 0xfff3d9 : 0xe4dfd4, rough: 0.80, emis: sconceOn ? 1.45 : 0.0, emisCol: 0xffe4aa, castShadow: false, unique: true,
+          });
+          sconceBulbs.push(bulb);
         }
+        sb.interactions.register({
+          id: 'lamp_sconces',
+          type: 'lamp',
+          label: 'Sofa Wall Sconces',
+          targets: sconceBulbs,
+          on: sconceOn,
+          onColor: 0xfff3d9,
+          offColor: 0xe4dfd4,
+          onEmissive: 0xffe4aa,
+          onIntensity: 1.45,
+        }, sconceBulbs);
       }
-    } else {
-      sb.wall(X.COR_E, 6.40, X.COR_E, 7.24, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
     }
-  } else if (state.bed3Wall === 'half') {
-    const halfH = state.wallHeightMode === 'low' ? 0.45 : 1.05;
-    sb.wall(X.COR_E, Z.B3_LIV, 8.48, Z.B3_LIV, { structural: false, y0: 0, y1: halfH, thick: 0.14 });
-    if (!bare && halfH >= 1.0) {
-      sb.pillBox(X.COR_E - 0.02, halfH, Z.B3_LIV - 0.11, 8.48, halfH + 0.048, Z.B3_LIV + 0.11, { tex: 'veneer', col: pal.wood, r: 0.014, rough: 0.36 });
-    }
+  } else {
+    sb.wall(X.COR_E, 6.50, X.COR_E, 7.34, { structural: false, y0: 2.15, y1: 2.60, extend: 0.02 });
   }
 
   // Interactive Glass Enclosed Kitchen Sliding Door (2 fixed flanks + sliding center panel!)
   if (state.kitchenMode === 'glass' && !bare) {
-    sb.glassWall(X.KIT_E, Z.SY_KIT, X.KIT_E, 7.46, 0.0, 2.60, pal.metal, 1);
-    sb.glassWall(X.KIT_E, 8.48, X.KIT_E, Z.KIT_S, 0.0, 2.60, pal.metal, 1);
+    sb.glassWall(X.KIT_E, Z.SY_KIT, X.KIT_E, 7.50, 0.0, 2.60, pal.metal, 1);
+    sb.glassWall(X.KIT_E, 8.50, X.KIT_E, Z.KIT_S, 0.0, 2.60, pal.metal, 1);
     sb.slidingGlassDoor({
       id: 'door_kitchen_glass',
       label: 'Kitchen Sliding Glass Door',
       x: X.KIT_E,
-      z0: 7.46,
-      z1: 8.48,
+      z0: 7.50,
+      z1: 8.50,
       y0: 0,
       y1: 2.60,
-      slideDeltaZ: -0.92,
+      slideDeltaZ: -0.88,
       frameCol: pal.metal,
     });
   }
@@ -471,7 +490,7 @@ export function buildBTOUnit(textures, state) {
     addAirconUnit(sb, 5.48, Z.SOUTH - 0.09, 'N', 1.08, pal, X.HS_E + 0.14, 'ac_living', 'Living Room Aircon');
 
     // --- 7. KITCHEN (4 FREESTANDING-FRIDGE LAYOUTS + OPENABLE FRENCH-DOOR FRIDGE + 2-TIER DISH RACK!) ---
-    const westEndZ = state.kitchenMode === 'galley' ? 8.54 : 9.38;
+    const westEndZ = state.kitchenMode === 'galley' ? 8.48 : 9.36;
     sb.furn(0.14, 0, 6.68, 0.68, 0.09, westEndZ - 0.04, { col: 0x242220, rough: 0.85 });
     sb.furn(0.10, 0.09, 6.64, 0.72, 0.845, 6.96, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
     sb.furn(0.10, 0.09, 7.68, 0.72, 0.845, westEndZ, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
@@ -491,15 +510,17 @@ export function buildBTOUnit(textures, state) {
     sb.contactAO(0.10, 6.64, 0.72, westEndZ, 0.10);
 
     if (state.wallHeightMode !== 'low') {
-      sb.furn(0.08, 0.88, 6.64, 0.115, Math.min(1.58, wallCap - 0.02), westEndZ, { tex: 'quartz', col: pal.counter, rough: 0.20, castShadow: false });
-      addAboveSinkDishRack(sb, 0.115, 6.96, 7.68, 1.15);
+      const splashTop = state.wallHeightMode === 'full' ? 1.82 : Math.min(1.58, wallCap - 0.02);
+      sb.furn(0.08, 0.88, 6.64, 0.115, splashTop, westEndZ, { tex: 'quartz', col: pal.counter, rough: 0.20, castShadow: false });
+      addAboveSinkDishRack(sb, 0.115, 6.96, 7.68, 1.30);
     }
     if (state.wallHeightMode === 'full') {
       sb.furn(0.10, 1.58, 6.66, 0.44, 2.48, 6.94, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
-      sb.furn(0.10, 1.72, 6.94, 0.44, 2.48, 7.70, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+      sb.furn(0.10, 1.82, 6.94, 0.44, 2.48, 7.70, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
       sb.furn(0.10, 1.58, 7.70, 0.44, 2.48, westEndZ - 0.02, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+      sb.meta.sinkUpperCabY0 = 1.82;
       if (state.interiorLights) {
-        sb.furn(0.36, 1.69, 6.96, 0.42, 1.72, 7.68, { col: 0xffe4a8, emis: 1.9, castShadow: false });
+        sb.furn(0.36, 1.79, 6.96, 0.42, 1.82, 7.68, { col: 0xffe4a8, emis: 1.9, castShadow: false });
         sb.furn(0.36, 1.55, 7.74, 0.42, 1.58, westEndZ - 0.06, { col: 0xffe4a8, emis: 1.9, castShadow: false });
       }
     }
@@ -508,22 +529,26 @@ export function buildBTOUnit(textures, state) {
       sb.cabinet(2.20, 6.64, 2.84, 8.38, 0.88, { col: pal.kitLower, topCol: pal.counter });
       sb.furn(2.84, 0, 6.64, 2.91, Math.min(1.16, wallCap), 8.38, { tex: 'fluted', topTex: 'veneer', col: pal.wood, topCol: pal.wood, rough: 0.44, uvScale: 1.5 });
       addInductionHob(sb, 2.28, 7.04, 2.74, 7.78, 0.88);
-      addFreestandingFridge(sb, 0.10, 8.62, 0.82, 9.38, 'E', tallH);
+      // 6cm wall-hinge swing clearance from South structural wall (Z=9.36) so right-hand fridge leaf opens cleanly!
+      addFreestandingFridge(sb, 0.10, 8.56, 0.82, 9.30, 'E', tallH);
     } else {
-      sb.cabinet(0.72, 8.76, 1.84, 9.38, 0.88, { col: pal.kitLower, topCol: pal.counter });
-      addInductionHob(sb, 0.92, 8.84, 1.66, 9.28, 0.88);
+      const isIsland = state.kitchenMode === 'island';
+      const stoveEnd = isIsland ? 1.80 : 1.72;
+      sb.cabinet(0.72, 8.76, stoveEnd, 9.36, 0.88, { col: pal.kitLower, topCol: pal.counter });
+      addInductionHob(sb, 0.88, 8.84, stoveEnd - 0.14, 9.28, 0.88);
       if (state.wallHeightMode !== 'low') {
-        sb.furn(0.72, 0.88, 9.36, 1.84, Math.min(1.56, wallCap - 0.04), 9.40, { tex: 'quartz', col: pal.counter, rough: 0.20, castShadow: false });
+        sb.furn(0.72, 0.88, 9.34, stoveEnd, Math.min(1.56, wallCap - 0.04), 9.38, { tex: 'quartz', col: pal.counter, rough: 0.20, castShadow: false });
       }
       if (state.wallHeightMode === 'full') {
-        sb.furn(0.44, 1.58, 8.96, 1.84, 2.48, 9.38, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+        sb.furn(0.44, 1.58, 8.96, stoveEnd, 2.48, 9.36, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
         if (state.interiorLights) {
-          sb.furn(0.50, 1.55, 9.04, 1.80, 1.58, 9.10, { col: 0xffe4a8, emis: 1.9, castShadow: false });
+          sb.furn(0.50, 1.55, 9.04, stoveEnd - 0.04, 1.58, 9.10, { col: 0xffe4a8, emis: 1.9, castShadow: false });
         }
       }
-      const frX0 = state.kitchenMode === 'island' ? 1.92 : 1.94;
-      const frX1 = state.kitchenMode === 'island' ? 2.68 : 2.70;
-      addFreestandingFridge(sb, frX0, 8.68, frX1, 9.38, 'N', tallH);
+      // Keep freestanding fridge 100% inside X.KIT_E (2.55) in Glass/Open modes & clear of Peninsula (2.78) in Island mode!
+      const frX0 = isIsland ? 1.88 : 1.78;
+      const frX1 = isIsland ? 2.64 : 2.46;
+      addFreestandingFridge(sb, frX0, 8.65, frX1, 9.35, 'N', tallH);
     }
 
     // Dining Table, Peninsula & 4 Clickable Bentwood Chairs
@@ -638,34 +663,23 @@ export function buildBTOUnit(textures, state) {
 
     // --- 9. BEDROOM 3: HIS WFH ROOM (Standing Desk + Dual 27" Arms + MacBook Pro + Side PC + Herman Miller Aeron!) ---
     addAirconUnit(sb, 7.36, Z.B2_B3 + 0.06, 'S', 0.88, pal, X.COR_E + 0.06, 'ac_study', 'His WFH Aircon');
-    if (state.bed3Wall === 'solid') {
-      sb.floor(6.22, 7.12, 8.38, 8.32, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
-      // Side Desktop Workstation PC on ventilated walnut/steel pedestal beside His standing desk
-      addWorkstationPC(sb, 6.20, 8.76, 'N', pal);
-      // Motorized Electronic Standing Desk + Dual 27" Monitors on Dual Arms + MacBook Pro on Table
-      addHisStandingDesk(sb, 7.50, 8.76, 'S', pal);
-      // Iconic Herman Miller Aeron Chair centered directly facing the dual 27" monitors
-      addHermanMillerAeron(sb, 7.64, 7.82, 'S', 'seat_wfh_his');
+    sb.floor(6.22, 7.12, 8.38, 8.32, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
+    // Side Desktop Workstation PC on ventilated walnut/steel pedestal beside His standing desk
+    addWorkstationPC(sb, 6.20, 8.76, 'N', pal);
+    // Motorized Electronic Standing Desk + Dual 27" Monitors on Dual Arms + MacBook Pro on Table
+    addHisStandingDesk(sb, 7.50, 8.76, 'S', pal);
+    // Iconic Herman Miller Aeron Chair centered directly facing the dual 27" monitors
+    addHermanMillerAeron(sb, 7.64, 7.82, 'S', 'seat_wfh_his');
 
-      // Low fluted-oak storage credenza + ceramic lamp on North wall (keeps South wall 100% clear for standing height!)
-      sb.cabinet(6.58, 6.40, 8.06, 6.80, 0.78, { col: pal.wood, tex: 'fluted', topCol: pal.counter, uvScale: 1.5 });
-      addCeramicLamp(sb, 6.82, 0.78, 6.60, pal, 'lamp_his_study', 'His Study Lamp');
+    // Low fluted-oak storage credenza + ceramic lamp on North wall (keeps South wall 100% clear for standing height!)
+    sb.cabinet(6.58, 6.40, 8.06, 6.80, 0.78, { col: pal.wood, tex: 'fluted', topCol: pal.counter, uvScale: 1.5 });
+    addCeramicLamp(sb, 6.82, 0.78, 6.60, pal, 'lamp_his_study', 'His Study Lamp');
 
-      // Cozy East window bench (clear of standing desk by 82cm)
-      sb.cabinet(8.26, 6.46, 8.80, 7.56, 0.41, { col: pal.wood, tex: 'veneer' });
-      const benchPad = sb.pillBox(8.27, 0.41, 6.48, 8.79, 0.50, 7.54, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
-      const benchPillow = sb.sphere(8.52, 0.58, 6.66, 0.14, 0.12, 0.08, { col: pal.pop1, tex: 'boucle', rough: 0.92 });
-      sb.registerSeat({ id: 'seat_study_bench', label: 'His Window Bench', note: 'Reading Nook View', localPos: [8.48, 7.02], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad, benchPillow]);
-    } else {
-      sb.floor(6.22, 7.24, 8.38, 8.58, { tex: 'rug', col: pal.rug, y: 0.012, th: 0.012, rough: 0.94 });
-      addWorkstationPC(sb, 6.20, 6.78, 'S', pal);
-      addHisStandingDesk(sb, 7.50, 6.78, 'N', pal);
-      addHermanMillerAeron(sb, 7.64, 7.72, 'N', 'seat_wfh_his');
-
-      sb.cabinet(8.26, 7.98, 8.80, 9.04, 0.41, { col: pal.wood, tex: 'veneer' });
-      const benchPad = sb.pillBox(8.27, 0.41, 8.00, 8.79, 0.50, 9.02, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
-      sb.registerSeat({ id: 'seat_study_bench', label: 'His Window Bench', note: 'Reading Nook View', localPos: [8.48, 8.50], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad]);
-    }
+    // Cozy East window bench (clear of standing desk by 82cm)
+    sb.cabinet(8.26, 6.46, 8.80, 7.56, 0.41, { col: pal.wood, tex: 'veneer' });
+    const benchPad = sb.pillBox(8.27, 0.41, 6.48, 8.79, 0.50, 7.54, { col: pal.sofa, tex: 'boucle', r: 0.06, bevTop: 0.026, rough: 0.90 });
+    const benchPillow = sb.sphere(8.52, 0.58, 6.66, 0.14, 0.12, 0.08, { col: pal.pop1, tex: 'boucle', rough: 0.92 });
+    sb.registerSeat({ id: 'seat_study_bench', label: 'His Window Bench', note: 'Reading Nook View', localPos: [8.48, 7.02], seatHeight: 1.06, yaw: Math.PI / 2, pitch: -0.02 }, [benchPad, benchPillow]);
 
     // --- 10. BEDROOM 2: HER WFH ROOM (Simple Standing Desk + 32" Monitor + MacBook Air) OR WALK-IN WARDROBE ---
     if (state.bed2Wall === 'walkin') {
@@ -686,7 +700,7 @@ export function buildBTOUnit(textures, state) {
       sb.cabinet(6.95, 5.82, 8.30, 6.18, 0.76, { col: pal.cabinet, tex: 'cab_doors', topCol: pal.counter });
       addCeramicLamp(sb, 7.22, 0.76, 6.00, pal, 'lamp_her_study', 'Her Study Lamp');
 
-      // Built-in West storage wardrobe + interactive door swinging cleanly into open walkway (zero desk clash!)
+      // Built-in West storage wardrobe + realistic 54cm cabinet door swinging cleanly into open walkway (zero desk clash!)
       sb.furn(5.72, 0, 3.42, 6.28, tallH, 5.14, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46, uvScale: 0.9 });
       sb.hingedDoor({
         id: 'door_wardrobe_bed2',
@@ -694,7 +708,7 @@ export function buildBTOUnit(textures, state) {
         hingeX: 6.30,
         hingeZ: 4.98,
         freeX: 6.30,
-        freeZ: 4.30,
+        freeZ: 4.44,
         h: tallH,
         col: pal.cabinet,
         tex: 'cab_doors',
@@ -732,14 +746,14 @@ export function buildBTOUnit(textures, state) {
         id: 'door_wardrobe_master',
         label: 'Master Wardrobe Door',
         hingeX: 5.17,
-        hingeZ: 0.22,
+        hingeZ: 1.54,
         freeX: 5.17,
-        freeZ: 0.92,
+        freeZ: 1.00,
         h: tallH,
         col: pal.cabinet,
         tex: 'cab_doors',
         thick: 0.032,
-        openAngle: 1.50,
+        openAngle: -1.50, // Realistic 54cm cabinet leaf swinging cleanly into open walkway (40cm South of bedside table!)
         handleCol: pal.brass,
         isDoorGroup: false,
       });

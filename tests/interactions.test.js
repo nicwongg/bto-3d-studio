@@ -69,6 +69,44 @@ describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
     unit.builder.dispose();
   });
 
+  it('Tier 1 Bi-Fold Bathroom Doors: both Main & Common Bath doors fold cleanly inward West (<= 42cm) without entering corridor', () => {
+    for (const bareMode of [false, true]) {
+      const unit = buildBTOUnit(MOCK_TEXTURES, {
+        ...createInitialState(),
+        wallHeightMode: 'full',
+        bareMode,
+      });
+      const { interactions, root } = unit;
+
+      for (const id of ['door_bath_main', 'door_bath_common']) {
+        const item = interactions.get(id);
+        expect(item, `${id} (bare=${bareMode})`).not.toBeNull();
+        expect(item.pivots).toHaveLength(2);
+        // Inner leaf rotates -2x outer leaf so tip tracks straight along doorway track
+        expect(Math.abs(item.pivots[1].openAngle + 2 * item.pivots[0].openAngle)).toBeLessThan(1e-6);
+
+        interactions.trigger(id);
+        stepSim(interactions, 1.5);
+        expect(item.open).toBe(true);
+
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(item.pivots[0].group);
+        const minLocalX = lx(box.min.x);
+        const maxLocalX = lx(box.max.x);
+        // Doorway sits at X.COR_W = 4.55: bi-fold must fold strictly West (inside bath) by <= 0.42m!
+        expect(minLocalX, `${id} minLocalX`).toBeGreaterThanOrEqual(4.12);
+        expect(maxLocalX, `${id} maxLocalX`).toBeLessThanOrEqual(4.62);
+
+        // Close cleanly back flush along doorway
+        interactions.trigger(id);
+        stepSim(interactions, 1.5);
+        expect(item.open).toBe(false);
+        expect(Math.abs(item.pivots[0].group.rotation.y)).toBeLessThan(0.02);
+      }
+      unit.builder.dispose();
+    }
+  });
+
   it('His & Hers WFH: motorizes both electronic standing desks (74 <-> 112 cm) and toggles dual-27"/MBP & 32"/MBA displays', () => {
     const unit = buildBTOUnit(MOCK_TEXTURES, { ...createInitialState(), wallHeightMode: 'full' });
     const { interactions } = unit;
