@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rail Green · 4-Room BTO — Interactive Three.js 3D Renovation Studio</title>
+  <meta name="description" content="Explore a Singapore 4-Room HDB BTO (95 sqm, No OCS) in real-time Three.js WebGL2 with PBR lighting, first-person walk mode, 4 kitchens, 3 Coffee/Matcha brew bars, 6 interior themes, and live SGD budget estimates." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <main class="studio-shell">
+    <!-- 3D VIEWPORT -->
+    <section id="viewport-wrap" class="viewport-wrap" aria-label="Interactive 3D Flat Viewport">
+      <!-- Top Floating Bar -->
+      <header class="hud-top">
+        <div class="brand-card">
+          <div class="brand-row">
+            <h1 class="brand-title">Rail Green · 4-Room BTO</h1>
+            <span class="brand-tag">Three.js WebGL2 · 95 sqm</span>
+          </div>
+          <p id="theme-subtitle" class="brand-sub">Japandi Color Pop · No OCS · 12.90m × 8.95m</p>
+        </div>
+
+        <nav class="cam-bar" aria-label="Camera views">
+          <button id="walk-toggle-btn" class="cam-btn cam-btn--walk" type="button" title="First-person eye-level walk mode (WASD + drag to look)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M9 21l2.5-6.5L9 11l3-3 3.5 3.5L19 10"/><path d="M11.5 14.5L15 21"/></svg>
+            <span id="walk-btn-label">Walk</span>
+          </button>
+          <span class="cam-sep"></span>
+          <button data-cam="dollhouse" class="cam-btn" type="button">3D Cutaway</button>
+          <button data-cam="top" class="cam-btn" type="button">Top Plan</button>
+          <button data-cam="living" class="cam-btn" type="button">Living</button>
+          <button data-cam="kitchen" class="cam-btn" type="button">Kitchen</button>
+          <button data-cam="brew" class="cam-btn" type="button">Brew Bar</button>
+          <button data-cam="bathyard" class="cam-btn" type="button">Bath &amp; Yard</button>
+          <button data-cam="study" class="cam-btn" type="button">WFH Study</button>
+          <button data-cam="master" class="cam-btn" type="button">Master</button>
+          <span class="cam-sep"></span>
+          <button id="theme-mode-btn" class="icon-btn" type="button" title="Switch Light / Dark UI" aria-label="Toggle Light or Dark theme">
+            <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+          </button>
+          <button id="toggle-drawer-btn" class="mobile-controls-btn" type="button">Controls</button>
+        </nav>
+      </header>
+
+      <!-- WebGL2 Canvas -->
+      <canvas id="glcanvas"></canvas>
+
+      <!-- Projected Room Labels Layer -->
+      <div id="labels-layer" class="labels-layer"></div>
+
+      <!-- Walk Mode Overlay Banner & Mobile Touch D-Pad -->
+      <div id="walk-hud" class="walk-hud hidden">
+        <div class="walk-banner">
+          <span class="walk-pill">Eye-Level Walk · 1.58m</span>
+          <span class="walk-hint">Drag to look · <strong>WASD</strong> / Arrows to walk · Click floor to move · <strong>Esc</strong> to exit</span>
+          <button id="exit-walk-btn" class="walk-exit" type="button">Exit Walk</button>
+        </div>
+        <div class="walk-pad" aria-label="Touch walk controls">
+          <button data-move="fwd" class="pad-btn pad-up" type="button" aria-label="Walk forward">▲</button>
+          <div class="pad-mid">
+            <button data-move="left" class="pad-btn" type="button" aria-label="Strafe left">◀</button>
+            <button data-move="back" class="pad-btn" type="button" aria-label="Walk backward">▼</button>
+            <button data-move="right" class="pad-btn" type="button" aria-label="Strafe right">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Floating HUD -->
+      <div class="hud-bottom">
+        <div class="compass-card">
+          <svg id="compass-svg" class="compass-svg" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+            <polygon points="16,4 19.5,16 16,13.5 12.5,16" fill="#c44b37"/>
+            <polygon points="16,28 19.5,16 16,18.5 12.5,16" fill="currentColor" fill-opacity="0.35"/>
+            <text x="16" y="10" text-anchor="middle" font-size="6.5" font-weight="700" fill="#c44b37">N</text>
+          </svg>
+          <div>
+            <div class="compass-title">East Facade: ENE 75° · 4-Room BTO</div>
+            <div id="sun-readout" class="compass-sub">Golden Morning Sun (ENE) · 10:07 AM</div>
+          </div>
+        </div>
+
+        <div class="toolbar-card">
+          <label class="sun-control">
+            <span>Sun &amp; Mood</span>
+            <input id="sun-slider" type="range" min="0" max="100" value="18" />
+          </label>
+          <span class="bar-sep"></span>
+          <button id="fans-toggle" class="pill-btn" type="button">Fans</button>
+          <button id="lights-toggle" class="pill-btn" type="button">Lights</button>
+          <button id="shadows-toggle" class="pill-btn" type="button">Shadows</button>
+          <button id="labels-toggle" class="pill-btn" type="button">Labels</button>
+          <span id="nav-hint" class="nav-hint">Drag: Orbit · Right-drag: Pan · Scroll: Zoom</span>
+        </div>
+      </div>
+
+      <!-- No-WebGL Fallback -->
+      <div id="webgl-fallback" class="webgl-fallback hidden">
+        <div class="fallback-card">
+          <h2>Hardware WebGL Required</h2>
+          <p>Open this studio in a modern browser with WebGL2 enabled (Chrome, Safari, Edge, or Firefox) to explore the real-time PBR 3D renovation model.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT STUDIO SIDEBAR -->
+    <aside id="controls-panel" class="controls-panel" aria-label="Renovation Studio Controls">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">3D Renovation Studio</h2>
+          <p class="panel-sub">Three.js WebGL2 · HDRI PBR · 12.90m × 8.95m</p>
+        </div>
+        <button id="close-drawer-btn" class="close-drawer-btn" type="button">Done</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- 1. LAYOUT CONCEPTS -->
+        <section class="ctrl-section">
+          <div class="section-head">
+            <h3>Layout Concepts</h3>
+            <span id="preset-badge" class="section-badge">3-Bed Japandi WFH</span>
+          </div>
+          <div class="preset-grid">
+            <button data-preset="flex_3br" class="preset-btn" type="button">
+              <strong>3-Bed Japandi WFH</strong>
+              <span>Solid walls · Island</span>
+            </button>
+            <button data-preset="master_suite" class="preset-btn" type="button">
+              <strong>Master Suite</strong>
+              <span>WI-Wardrobe + Study</span>
+            </button>
+            <button data-preset="half_lounge" class="preset-btn" type="button">
+              <strong>Half-Wall Study</strong>
+              <span>1.05m timber divider</span>
+            </button>
+            <button data-preset="bare" class="preset-btn" type="button">
+              <strong>Bare BTO</strong>
+              <span>No OCS handover</span>
+            </button>
+          </div>
+          <p id="preset-note" class="preset-note"></p>
+        </section>
+
+        <!-- 2. WALLS, KITCHEN, BREW BAR & LIGHTING -->
+        <section class="ctrl-section">
+          <h3>Walls, Kitchen &amp; Fixtures</h3>
+
+          <div class="field-group">
+            <label class="field-label">WFH Study ↔ Living Wall <small>(No glass)</small></label>
+            <div class="seg-group seg-3">
+              <button data-opt="bed3Wall" data-val="solid" class="seg-btn" type="button">Solid</button>
+              <button data-opt="bed3Wall" data-val="half" class="seg-btn" type="button">Half-Wall</button>
+              <button data-opt="bed3Wall" data-val="open" class="seg-btn" type="button">Open</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Main Bed ↔ Bed 2 Wall <small>(Hackable)</small></label>
+            <div class="seg-group seg-2">
+              <button data-opt="bed2Wall" data-val="solid" class="seg-btn" type="button">Guest Room</button>
+              <button data-opt="bed2Wall" data-val="walkin" class="seg-btn" type="button">Walk-In Wardrobe</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Kitchen Layout <small>(Freestanding Fridge + Dish Rack)</small></label>
+            <div class="seg-group seg-2">
+              <button data-opt="kitchenMode" data-val="island" class="seg-btn" type="button">L + Peninsula</button>
+              <button data-opt="kitchenMode" data-val="galley" class="seg-btn" type="button">Parallel Galley</button>
+              <button data-opt="kitchenMode" data-val="open" class="seg-btn" type="button">Open L-Shape</button>
+              <button data-opt="kitchenMode" data-val="glass" class="seg-btn" type="button">Glass Enclosed</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Coffee / Matcha, Filter &amp; Robo-Vac</label>
+            <div class="seg-group seg-3">
+              <button data-opt="brewMode" data-val="drybar" class="seg-btn" type="button">Dining Bar</button>
+              <button data-opt="brewMode" data-val="peninsula" class="seg-btn" type="button">Kit + Foyer</button>
+              <button data-opt="brewMode" data-val="living_niche" class="seg-btn" type="button">Living Nook</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Ceiling Lighting Option <small>(Full 2.6m · Fan-Safe)</small></label>
+            <div class="seg-group seg-2">
+              <button data-opt="lightStyle" data-val="fan_minimal" class="seg-btn" type="button">Fan LED + Flush</button>
+              <button data-opt="lightStyle" data-val="track" class="seg-btn" type="button">Track (Non-Fan)</button>
+              <button data-opt="lightStyle" data-val="cove" class="seg-btn" type="button">Wall Cove Glow</button>
+              <button data-opt="lightStyle" data-val="recessed" class="seg-btn" type="button">Recessed Spots</button>
+            </div>
+          </div>
+
+          <div class="check-list">
+            <label class="check-row">
+              <span>Conceal Bomb Shelter <small>(Fluted Oak + LED)</small></span>
+              <input id="chk-conceal-hs" type="checkbox" />
+            </label>
+            <label class="check-row">
+              <span>Ceiling Fans <small>(Spinning Oak · Built-in LED)</small></span>
+              <input id="chk-fans" type="checkbox" />
+            </label>
+            <label class="check-row">
+              <span>Ceiling Lights &amp; Warm LEDs</span>
+              <input id="chk-lights" type="checkbox" />
+            </label>
+            <label class="check-row">
+              <span>2nd Living/Dining Aircon <small>(System-5)</small></span>
+              <input id="chk-ac2" type="checkbox" />
+            </label>
+            <label class="check-row">
+              <span class="struct-label"><i class="struct-dot"></i> Highlight Structural Walls <small>(No Hack)</small></span>
+              <input id="chk-structural" type="checkbox" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 3. POPULAR SINGAPORE THEMES -->
+        <section class="ctrl-section">
+          <div class="section-head">
+            <h3>Popular SG Themes</h3>
+            <span class="section-meta">6 Styles</span>
+          </div>
+          <div class="theme-grid">
+            <button data-style="japandi" class="style-btn" type="button">
+              <div class="swatches"><i style="background:#c2925e"></i><i style="background:#d06b49"></i><i style="background:#739c80"></i></div>
+              <span>Japandi Pop</span>
+            </button>
+            <button data-style="muji" class="style-btn" type="button">
+              <div class="swatches"><i style="background:#d2b386"></i><i style="background:#f4f1ea"></i><i style="background:#8ea393"></i></div>
+              <span>Muji / Scandi</span>
+            </button>
+            <button data-style="luxury" class="style-btn" type="button">
+              <div class="swatches"><i style="background:#f6f4f0"></i><i style="background:#5c4230"></i><i style="background:#d4b26a"></i></div>
+              <span>Modern Luxury</span>
+            </button>
+            <button data-style="wabisabi" class="style-btn" type="button">
+              <div class="swatches"><i style="background:#dad2c5"></i><i style="background:#9b7c5b"></i><i style="background:#b06a4d"></i></div>
+              <span>Wabi-Sabi</span>
+            </button>
+            <button data-style="mcm" class="style-btn" type="button">
+              <div class="swatches"><i style="background:#a66535"></i><i style="background:#3f6e62"></i><i style="background:#d49d35"></i></div>
+              <span>Mid-Century</span>
+            </button>
+            <button data-style="industrial" class="style-btn" type="button">
+              <div class="swatches"><i style="background:#c8c6c2"></i><i style="background:#2d3035"></i><i style="background:#9e633c"></i></div>
+              <span>Industrial</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. WALL CUTAWAY HEIGHT -->
+        <section class="ctrl-section">
+          <h3>Wall Cutaway Height</h3>
+          <div class="seg-group seg-3">
+            <button data-wallh="low" class="wallh-btn" type="button">Low 0.45m</button>
+            <button data-wallh="cut" class="wallh-btn" type="button">Cutaway</button>
+            <button data-wallh="full" class="wallh-btn" type="button">Full 2.6m</button>
+          </div>
+        </section>
+
+        <!-- 5. SGD BUDGET ESTIMATOR -->
+        <section class="ctrl-section">
+          <div class="budget-card">
+            <div class="budget-head">
+              <span>Est. SG Reno Budget</span>
+              <strong id="budget-total">$45k – $61k</strong>
+            </div>
+            <div id="budget-breakdown" class="budget-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- FOOTER EXPORT -->
+      <footer class="panel-footer">
+        <button id="export-obj-btn" class="export-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export .OBJ (Blender / SketchUp)</span>
+        </button>
+      </footer>
+    </aside>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
