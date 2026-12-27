@@ -33,15 +33,16 @@ def run_e2e():
         ids = page.evaluate("window.__studio.getInteractiveIds()")
         for required in [
             "door_main", "door_shelter", "door_bath_main", "door_bath_common",
-            "door_fridge", "seat_sofa_main", "seat_wc_main",
+            "door_fridge", "dining_table", "seat_sofa_main", "seat_wc_main",
             "robovac_main", "ac_living", "tv_living", "desk_his", "desk_her",
             "seat_wfh_his", "seat_wfh_her", "tv_his_monitors", "tv_her_monitor",
         ]:
             assert required in ids, f"Missing interactive entity: {required}"
+        assert "door_wardrobe_bed2" not in ids, "Her WFH wardrobe should be removed!"
         assert page.locator("[data-bed3]").count() == 0, "His WFH <-> Living wall toggle should be removed!"
         assert page.locator("[data-preset='flex_3br'] strong").inner_text().strip() == "Standard"
         assert "Half-Wall" not in page.locator(".preset-grid").inner_text(), "Half-Wall preset should be removed!"
-        print(f"E2E [1/8] Registered {len(ids)} interactive entities + Standard layout card OK")
+        print(f"E2E [1/9] Registered {len(ids)} interactive entities + Standard layout + dining_table OK")
 
         # 2. Tier 1: Click Open All Doors button -> verify real hinge animation!
         page.evaluate("window.__setView('dollhouse', 'cut', 'japandi', 'island', 'drybar', { sunVal: 18 })")
@@ -49,7 +50,7 @@ def run_e2e():
         page.wait_for_function("window.__studio.getItemState('door_main').progress > 0.75", timeout=15000)
         page.wait_for_function("window.__studio.getItemState('door_fridge').progress > 0.75", timeout=15000)
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_1_doors_open.png"))
-        print("E2E [2/8] Tier 1 Open All Doors & Fridge animation PASSED")
+        print("E2E [2/9] Tier 1 Open All Doors & Fridge animation PASSED")
 
         # 3. Tier 2 & 3: Sit on L-Sofa -> turn on OLED TV, Living AC Airflow, and cycle Living Fan speed!
         page.evaluate("window.__studio.setAllDoorsOpen(false)")
@@ -69,7 +70,7 @@ def run_e2e():
         assert page.evaluate("window.__studio.getItemState('ac_living').open") is True
         assert page.evaluate("window.__studio.getItemState('fan_living').speedName") == "Medium"
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_2_seated_sofa_tv_ac.png"))
-        print("E2E [3/8] Tier 2 Seated L-Sofa + Tier 3 TV/AC Airflow/Fan Speed PASSED")
+        print("E2E [3/9] Tier 2 Seated L-Sofa + Tier 3 TV/AC Airflow/Fan Speed PASSED")
 
         # 4. Tier 2: Sit on Main Bath WC -> verify toilet lid auto-lifts & legroom view!
         page.evaluate("window.__studio.trigger('seat_wc_main')")
@@ -80,7 +81,7 @@ def run_e2e():
         page.click("#stand-up-btn")
         page.wait_for_function("window.__studio.getState().seated === false", timeout=10000)
         assert not page.locator("#seat-hud").is_visible()
-        print("E2E [4/8] Tier 2 Main Bath WC Seat + Auto-Lift Lid + Stand Up PASSED")
+        print("E2E [4/9] Tier 2 Main Bath WC Seat + Auto-Lift Lid + Stand Up PASSED")
 
         # 5. Wall Occlusion + Full 2.6m & Cutaway Room Cameras (His WFH Inner-Corner PC, Her Lilac WFH + Mineral Aeron, Master!)
         page.evaluate("window.__setView('his_wfh', 'full', 'japandi', 'island', 'drybar', { sunVal: 18 })")
@@ -114,7 +115,7 @@ def run_e2e():
         page.evaluate("window.__setView('master', 'full', 'japandi', 'island', 'drybar', { sunVal: 18 })")
         page.wait_for_timeout(400)
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_13_master_full.png"))
-        print("E2E [5/8] Wall Occlusion + Unobstructed Full 2.6m His/Her WFH & Master Cameras PASSED")
+        print("E2E [5/9] Wall Occlusion + Unobstructed Full 2.6m His/Her WFH & Master Cameras PASSED")
 
         # 6. Tier 3: Autonomous Robo-Vac Cruise + Open Parallel Galley Fridge & Stacked Washer/Dryer!
         page.evaluate("window.__setView('dollhouse', 'cut', 'japandi', 'island', 'drybar', { sunVal: 20 })")
@@ -134,7 +135,7 @@ def run_e2e():
         page.evaluate("window.__studio.trigger('door_dryer')")
         page.wait_for_function("window.__studio.getItemState('door_fridge').progress > 0.75 && window.__studio.getItemState('door_washer').progress > 0.75", timeout=15000)
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_5_galley_fridge_open.png"))
-        print(f"E2E [6/8] Tier 3 Robo-Vac Cruise ({moved:.2f}m) + Parallel Galley Fridge/Washer Open PASSED")
+        print(f"E2E [6/9] Tier 3 Robo-Vac Cruise ({moved:.2f}m) + Parallel Galley Fridge/Washer Open PASSED")
 
         # 7. Kitchen Sink Tap / Upright Dish Rack Clearance + Bi-Fold Bathroom Doors Closed & Open!
         page.evaluate("window.__setView('kitchen', 'full', 'japandi', 'island', 'drybar', { sunVal: 20 })")
@@ -151,9 +152,33 @@ def run_e2e():
             timeout=15000,
         )
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_12_baths_bifold_open.png"))
-        print("E2E [7/8] Kitchen Sink/Dish-Rack Clearance + Bi-Fold Bathroom Doors Animation PASSED")
+        print("E2E [7/9] Kitchen Sink/Dish-Rack Clearance + Bi-Fold Bathroom Doors Animation PASSED")
 
-        # 8. First-Person Walk Mode WASD Movement + Escape Exit!
+        # 8. Expandable Dining Table Styles, Orientations & Direct 3D Click-to-Expand!
+        page.evaluate("window.__setView('dining', 'full', 'japandi', 'island', 'drybar', { diningStyle: 'timber', diningOrient: 'ew', diningExpanded: false, sunVal: 20 })")
+        page.wait_for_timeout(400)
+        assert page.evaluate("window.__studio.getState().diningExpanded") is False
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_14_dining_oak_ew_compact.png"))
+
+        # Click dining_table directly in 3D -> expands to 6-seater with visible center butterfly leaf!
+        page.evaluate("window.__studio.trigger('dining_table')")
+        page.wait_for_function("window.__studio.getState().diningExpanded === true", timeout=10000)
+        page.wait_for_timeout(350)
+        assert "seat_dining_e1" in page.evaluate("window.__studio.getInteractiveIds()")
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_15_dining_oak_ew_expanded.png"))
+
+        # Round <-> Oval expanded North-South in Parallel Galley!
+        page.evaluate("window.__setView('dining', 'full', 'japandi', 'galley', 'drybar', { diningStyle: 'round', diningOrient: 'ns', diningExpanded: true, sunVal: 20 })")
+        page.wait_for_timeout(400)
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_16_dining_round_ns_expanded.png"))
+
+        # Sintered Stone Wall-Hugging compact against corridor wall (maximizing walkway!)
+        page.evaluate("window.__setView('dining', 'full', 'japandi', 'island', 'drybar', { diningStyle: 'stone', diningOrient: 'wall', diningExpanded: false, sunVal: 20 })")
+        page.wait_for_timeout(400)
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_17_dining_stone_wall_compact.png"))
+        print("E2E [8/9] Expandable Dining Table (Oak/Round/Stone x EW/NS/Wall + 3D Click Expand) PASSED")
+
+        # 9. First-Person Walk Mode WASD Movement + Escape Exit!
         page.click("#walk-toggle-btn")
         page.wait_for_function("window.__studio.getState().walkMode === true", timeout=10000)
         c0 = page.evaluate("window.__studio.getCameraPos()")
@@ -167,12 +192,12 @@ def run_e2e():
         walk_dist = math.hypot(c1["x"] - c0["x"], c1["z"] - c0["z"])
         page.keyboard.press("Escape")
         page.wait_for_function("window.__studio.getState().walkMode === false", timeout=10000)
-        print(f"E2E [8/8] Walk Mode WASD ({walk_dist:.2f}m) + Esc Exit PASSED")
+        print(f"E2E [9/9] Walk Mode WASD ({walk_dist:.2f}m) + Esc Exit PASSED")
 
         browser.close()
 
     assert len(errors) == 0, f"Browser runtime errors detected: {errors}"
-    print("ALL 8 PLAYWRIGHT E2E SUITES PASSED WITH 0 ERRORS!")
+    print("ALL 9 PLAYWRIGHT E2E SUITES PASSED WITH 0 ERRORS!")
 
 
 if __name__ == "__main__":

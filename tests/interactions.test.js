@@ -144,6 +144,16 @@ describe('Tier 1, 2 & 3 Scene Interactions (Integration Tests)', () => {
     expect(interactions.get('seat_wfh_his').label).toBe('Herman Miller Aeron');
     expect(interactions.get('seat_wfh_her').label).toBe('Her Herman Miller Aeron');
 
+    // Verify clickable Expandable Dining Table toggles cleanly and updates tooltips
+    const diningItem = interactions.get('dining_table');
+    expect(diningItem).not.toBeNull();
+    expect(diningItem.expanded).toBe(false);
+    expect(interactions.getTooltip('dining_table')).toMatch(/Expand/i);
+    const onToggleDining = vi.fn();
+    const res = interactions.trigger('dining_table', { onToggleDining });
+    expect(res.action).toBe('dining_expanded');
+    expect(onToggleDining).toHaveBeenCalledWith(true, diningItem);
+
     unit.builder.dispose();
   });
 

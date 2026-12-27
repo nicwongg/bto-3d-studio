@@ -59,40 +59,85 @@ export function addSculptedSofa(sb, pal) {
 }
 
 // Sculpted Bentwood Horseshoe Japandi Dining Chair (Clickable Seated View!)
+// Sculpted Bentwood & Bouclé Dining Chair supporting any orientation ('N' | 'S' | 'E' | 'W' | radians)
 export function addDiningChair(sb, cx, cz, faceDir, cushionCol, pal, seatId = null) {
-  const dir = faceDir === 'S' ? 1 : -1;
+  let faceYaw = 0;
+  let seatNote = 'Dining Table View';
+  if (typeof faceDir === 'number') {
+    faceYaw = faceDir;
+  } else if (faceDir === 'N') {
+    faceYaw = 0;
+    seatNote = 'Facing Coffee/Matcha Bar';
+  } else if (faceDir === 'S') {
+    faceYaw = Math.PI;
+    seatNote = 'Facing Living Room';
+  } else if (faceDir === 'E') {
+    faceYaw = -Math.PI / 2;
+    seatNote = 'Facing Corridor & Living';
+  } else if (faceDir === 'W') {
+    faceYaw = Math.PI / 2;
+    seatNote = 'Facing Kitchen & Dining';
+  }
+
   sb.contactAO(cx - 0.20, cz - 0.20, cx + 0.20, cz + 0.20, 0.04);
 
-  for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) {
-    sb.cylinder(cx + dx, 0, cz + dz, 0.44, 0.014, 0.019, 10, { col: pal.wood, rough: 0.40 });
-  }
-  const seatMesh = sb.pillBox(cx - 0.21, 0.43, cz - 0.20, cx + 0.21, 0.485, cz + 0.20, {
-    tex: 'boucle', col: cushionCol, r: 0.12, bevTop: 0.022, rough: 0.90,
-  });
+  const grp = new THREE.Group();
+  grp.position.set(gx(cx), 0, gz(cz));
+  grp.rotation.y = faceYaw;
+  sb.root.add(grp);
 
-  const backZ = cz - dir * 0.19;
+  const woodMat = sb.getMaterial({ col: pal.wood, rough: 0.40 });
+  const veneerMat = sb.getMaterial({ tex: 'veneer', col: pal.wood, rough: 0.36 });
+  const cushionMat = sb.getMaterial({ tex: 'boucle', col: cushionCol, rough: 0.90 });
+
+  // 4 gently tapered legs
+  const legGeo = new THREE.CylinderGeometry(0.014, 0.019, 0.44, 10);
+  for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) {
+    const leg = sb.addMesh(legGeo, woodMat, { parent: grp });
+    leg.position.set(dx, 0.22, dz);
+  }
+
+  // Sculpted rounded bouclé seat pad (y = 0.43 .. 0.485)
+  const sh = new THREE.Shape();
+  const hw = 0.19, hd = 0.18, rr = 0.08;
+  sh.moveTo(-hw + rr, -hd);
+  sh.lineTo(hw - rr, -hd);
+  sh.quadraticCurveTo(hw, -hd, hw, -hd + rr);
+  sh.lineTo(hw, hd - rr);
+  sh.quadraticCurveTo(hw, hd, hw - rr, hd);
+  sh.lineTo(-hw + rr, hd);
+  sh.quadraticCurveTo(-hw, hd, -hw, hd - rr);
+  sh.lineTo(-hw, -hd + rr);
+  sh.quadraticCurveTo(-hw, -hd, -hw + rr, -hd);
+  const seatGeo = new THREE.ExtrudeGeometry(sh, {
+    depth: 0.025, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3, curveSegments: 8,
+  });
+  seatGeo.rotateX(-Math.PI / 2);
+  const seatMesh = sb.addMesh(seatGeo, cushionMat, { parent: grp });
+  seatMesh.position.set(0, 0.445, 0);
+
+  // Curved bentwood wishbone/hoop backrest behind seated user (+Z in local chair frame facing -Z)
   const arcPts = [];
   for (let i = 0; i <= 10; i++) {
     const a = (i / 10) * Math.PI;
-    const ax = cx + Math.cos(a) * 0.22;
-    const az = cz - dir * (0.01 + Math.sin(a) * 0.20);
-    const ay = 0.65 + Math.sin(a) * 0.10;
-    arcPts.push([ax, ay, az]);
+    arcPts.push(new THREE.Vector3(Math.cos(a) * 0.21, 0.65 + Math.sin(a) * 0.10, 0.01 + Math.sin(a) * 0.195));
   }
-  const railMesh = sb.tube(arcPts, 0.022, 24, 10, { tex: 'veneer', col: pal.wood, rough: 0.36 });
+  const railMesh = sb.addMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 22, 0.021, 10, false), veneerMat, { parent: grp });
 
-  for (const s of [-0.12, 0, 0.12]) {
-    sb.cylinder(cx + s, 0.46, backZ + dir * 0.02, 0.74, 0.010, 0.010, 8, { col: pal.wood, rough: 0.38 });
+  const spinGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.28, 8);
+  for (const sx of [-0.115, 0, 0.115]) {
+    const sp = sb.addMesh(spinGeo, woodMat, { parent: grp });
+    sp.position.set(sx, 0.60, 0.175);
   }
 
   if (seatId) {
     sb.registerSeat({
       id: seatId,
       label: 'Dining Chair',
-      note: faceDir === 'N' ? 'Facing Coffee/Matcha Bar' : 'Facing Living Room',
+      note: seatNote,
       localPos: [cx, cz],
       seatHeight: 1.12,
-      yaw: faceDir === 'N' ? 0.0 : Math.PI,
+      yaw: faceYaw,
       pitch: -0.04,
     }, [seatMesh, railMesh]);
   }
@@ -748,7 +793,7 @@ export function addRoboVacDock(sb, cx, cz, faceDir) {
     [7.35, 10.75], // Between Sofa & Coffee Table
     [4.85, 10.15], // Foyer loop
     [3.55, 10.35],
-    [4.75, 9.25],
+    [4.85, 9.95],
     exitPt,
   ];
 
@@ -1606,4 +1651,396 @@ export function addHerStandingDesk(sb, cx, cz, faceDir = 'N', pal) {
     onEmissive: 0x998ec4,
     onIntensity: 0.85,
   }, [monChassis, monBezel, mon32Screen, mba.screenMesh, mba.lidShell]);
+}
+
+// =========================================================================
+// EXPANDABLE DINING TABLE EXPLORER (3 Styles × 3 Orientations × Compact/Expanded!)
+// Clickable directly in 3D to toggle Compact (4-Pax) <-> Expanded (6-8 Pax)!
+// =========================================================================
+export function addExpandableDiningSet(sb, state, pal) {
+  const style = state.diningStyle || 'timber';       // 'timber' | 'round' | 'stone'
+  const orient = state.diningOrient || 'ew';         // 'ew' | 'ns' | 'wall'
+  const expanded = Boolean(state.diningExpanded);
+  const kit = state.kitchenMode || 'island';
+  const isIsland = kit === 'island';
+  const isGalley = kit === 'galley';
+
+  // Compute exact collision-free tabletop geometry & chair placements for every combination!
+  let cx = 3.94;
+  let cz = 8.16;
+  let spanX = 1.24;
+  let spanZ = 0.84;
+  let buttToPeninsula = false;
+  const chairs = []; // [x, z, faceDir, cushionCol, seatId]
+  const c1 = pal.pop1;
+  const c2 = pal.pop2;
+
+  if (orient === 'ew') {
+    if (style === 'round') {
+      cz = 8.22;
+      if (!expanded) {
+        spanX = 1.08;
+        spanZ = 1.08;
+        cx = isIsland ? 4.26 : (isGalley ? 4.18 : 4.06);
+        const r = 0.62;
+        const diag = r * Math.SQRT1_2;
+        const pts = [
+          [cx - diag, cz - diag, c1, 'seat_dining_nw'],
+          [cx + diag, cz - diag, c2, 'seat_dining_ne'],
+          [cx - diag, cz + diag, c2, 'seat_dining_sw'],
+          [cx + diag, cz + diag, c1, 'seat_dining_se'],
+        ];
+        for (const [qx, qz, col, id] of pts) {
+          chairs.push([qx, qz, Math.atan2(-(cx - qx), -(cz - qz)), col, id]);
+        }
+      } else {
+        spanX = 1.64;
+        spanZ = 1.08;
+        cx = isIsland ? 4.28 : 4.18;
+        const xs = [cx - 0.50, cx, cx + 0.50];
+        chairs.push(
+          [xs[0], cz - 0.74, 'S', c1, 'seat_dining_nw'],
+          [xs[1], cz - 0.76, 'S', c2, 'seat_dining_e1'],
+          [xs[2], cz - 0.74, 'S', c1, 'seat_dining_ne'],
+          [xs[0], cz + 0.74, 'N', c2, 'seat_dining_sw'],
+          [xs[1], cz + 0.76, 'N', c1, 'seat_dining_e2'],
+          [xs[2], cz + 0.74, 'N', c2, 'seat_dining_se'],
+        );
+      }
+    } else {
+      spanZ = style === 'stone' ? 0.86 : 0.84;
+      cz = 8.16;
+      if (isIsland) {
+        buttToPeninsula = true;
+        spanX = expanded ? (style === 'stone' ? 1.72 : 1.70) : (style === 'stone' ? 1.26 : 1.24);
+        cx = 3.32 + spanX * 0.5;
+      } else {
+        spanX = expanded ? (style === 'stone' ? 1.78 : 1.76) : (style === 'stone' ? 1.26 : 1.24);
+        cx = isGalley ? 4.16 : 4.04;
+      }
+      const nZ = cz - spanZ * 0.5 - 0.27;
+      const sZ = cz + spanZ * 0.5 + 0.27;
+      if (!expanded) {
+        chairs.push(
+          [cx - 0.30, nZ, 'S', c1, 'seat_dining_nw'],
+          [cx + 0.30, nZ, 'S', c2, 'seat_dining_ne'],
+          [cx - 0.30, sZ, 'N', c2, 'seat_dining_sw'],
+          [cx + 0.30, sZ, 'N', c1, 'seat_dining_se'],
+        );
+      } else {
+        const dx = spanX * 0.32;
+        chairs.push(
+          [cx - dx, nZ, 'S', c1, 'seat_dining_nw'],
+          [cx,      nZ, 'S', c2, 'seat_dining_e1'],
+          [cx + dx, nZ, 'S', c1, 'seat_dining_ne'],
+          [cx - dx, sZ, 'N', c2, 'seat_dining_sw'],
+          [cx,      sZ, 'N', c1, 'seat_dining_e2'],
+          [cx + dx, sZ, 'N', c2, 'seat_dining_se'],
+        );
+      }
+    }
+  } else if (orient === 'ns') {
+    cx = isIsland ? 4.38 : 4.18;
+    if (style === 'round') {
+      if (!expanded) {
+        spanX = 1.08;
+        spanZ = 1.08;
+        cz = 8.32;
+        const r = 0.62;
+        const diag = r * Math.SQRT1_2;
+        const pts = [
+          [cx - diag, cz - diag, c1, 'seat_dining_nw'],
+          [cx + diag, cz - diag, c2, 'seat_dining_ne'],
+          [cx - diag, cz + diag, c2, 'seat_dining_sw'],
+          [cx + diag, cz + diag, c1, 'seat_dining_se'],
+        ];
+        for (const [qx, qz, col, id] of pts) {
+          chairs.push([qx, qz, Math.atan2(-(cx - qx), -(cz - qz)), col, id]);
+        }
+      } else {
+        spanX = 1.02;
+        spanZ = 1.66;
+        cz = 8.36;
+        const zs = [cz - 0.48, cz, cz + 0.48];
+        const sideOff = isIsland ? 0.66 : 0.72;
+        chairs.push(
+          [cx - sideOff, zs[0], 'E', c1, 'seat_dining_nw'],
+          [cx - sideOff, zs[1], 'E', c2, 'seat_dining_e1'],
+          [cx - sideOff, zs[2], 'E', c1, 'seat_dining_sw'],
+          [cx + sideOff, zs[0], 'W', c2, 'seat_dining_ne'],
+          [cx + sideOff, zs[1], 'W', c1, 'seat_dining_e2'],
+          [cx + sideOff, zs[2], 'W', c2, 'seat_dining_se'],
+        );
+      }
+    } else {
+      spanX = style === 'stone' ? 0.84 : 0.82;
+      spanZ = expanded ? (style === 'stone' ? 1.82 : 1.80) : (style === 'stone' ? 1.28 : 1.26);
+      cz = expanded ? 8.36 : 8.32;
+      const sideOff = spanX * 0.5 + (isIsland ? 0.23 : 0.26);
+      if (!expanded) {
+        chairs.push(
+          [cx - sideOff, cz - 0.30, 'E', c1, 'seat_dining_nw'],
+          [cx - sideOff, cz + 0.30, 'E', c2, 'seat_dining_sw'],
+          [cx + sideOff, cz - 0.30, 'W', c2, 'seat_dining_ne'],
+          [cx + sideOff, cz + 0.30, 'W', c1, 'seat_dining_se'],
+        );
+      } else {
+        const dz = 0.54;
+        chairs.push(
+          [cx - sideOff, cz - dz, 'E', c1, 'seat_dining_nw'],
+          [cx - sideOff, cz,      'E', c2, 'seat_dining_e1'],
+          [cx - sideOff, cz + dz, 'E', c1, 'seat_dining_sw'],
+          [cx + sideOff, cz - dz, 'W', c2, 'seat_dining_ne'],
+          [cx + sideOff, cz,      'W', c1, 'seat_dining_e2'],
+          [cx + sideOff, cz + dz, 'W', c2, 'seat_dining_se'],
+          [cx, cz - spanZ * 0.5 - 0.26, 'S', c1, 'seat_dining_h1'],
+          [cx, cz + spanZ * 0.5 + 0.26, 'N', c2, 'seat_dining_h2'],
+        );
+      }
+    }
+  } else {
+    // 'wall' — Wall-Hugging along solid Bedroom 3 outer wall (X = 5.44) daily; pulls out & expands when hosting!
+    if (!expanded) {
+      if (style === 'round') {
+        spanX = 1.04;
+        spanZ = 1.04;
+        cx = 4.88;
+        cz = 8.34;
+        // 4 chairs arrayed cleanly on open West, NW, SW & South sides (100% clear of X=5.44 wall!)
+        const angles = [Math.PI * 0.72, Math.PI, -Math.PI * 0.72, -Math.PI * 0.42];
+        const ids = ['seat_dining_nw', 'seat_dining_sw', 'seat_dining_se', 'seat_dining_ne'];
+        const cols = [c1, c2, c1, c2];
+        angles.forEach((a, idx) => {
+          const qx = cx + Math.cos(a) * 0.62;
+          const qz = cz + Math.sin(a) * 0.62;
+          chairs.push([qx, qz, Math.atan2(-(cx - qx), -(cz - qz)), cols[idx], ids[idx]]);
+        });
+      } else {
+        spanX = style === 'stone' ? 0.80 : 0.78;
+        spanZ = style === 'stone' ? 1.26 : 1.24;
+        cx = 5.42 - spanX * 0.5;
+        cz = 8.34;
+        const wX = cx - spanX * 0.5 - 0.25;
+        chairs.push(
+          [wX, cz - 0.30, 'E', c1, 'seat_dining_nw'],
+          [wX, cz + 0.30, 'E', c2, 'seat_dining_sw'],
+          [cx, cz - spanZ * 0.5 - 0.26, 'S', c2, 'seat_dining_ne'],
+          [cx, cz + spanZ * 0.5 + 0.26, 'N', c1, 'seat_dining_se'],
+        );
+      }
+    } else {
+      // Pulls cleanly out from the wall and expands to full 6–8 pax hosting mode!
+      cx = isIsland ? 4.38 : 4.26;
+      cz = 8.36;
+      if (style === 'round') {
+        spanX = 1.02;
+        spanZ = 1.66;
+        const zs = [cz - 0.48, cz, cz + 0.48];
+        const sideOff = isIsland ? 0.66 : 0.72;
+        chairs.push(
+          [cx - sideOff, zs[0], 'E', c1, 'seat_dining_nw'],
+          [cx - sideOff, zs[1], 'E', c2, 'seat_dining_e1'],
+          [cx - sideOff, zs[2], 'E', c1, 'seat_dining_sw'],
+          [cx + sideOff, zs[0], 'W', c2, 'seat_dining_ne'],
+          [cx + sideOff, zs[1], 'W', c1, 'seat_dining_e2'],
+          [cx + sideOff, zs[2], 'W', c2, 'seat_dining_se'],
+        );
+      } else {
+        spanX = style === 'stone' ? 0.84 : 0.82;
+        spanZ = style === 'stone' ? 1.82 : 1.80;
+        const sideOff = spanX * 0.5 + (isIsland ? 0.23 : 0.26);
+        const dz = 0.54;
+        chairs.push(
+          [cx - sideOff, cz - dz, 'E', c1, 'seat_dining_nw'],
+          [cx - sideOff, cz,      'E', c2, 'seat_dining_e1'],
+          [cx - sideOff, cz + dz, 'E', c1, 'seat_dining_sw'],
+          [cx + sideOff, cz - dz, 'W', c2, 'seat_dining_ne'],
+          [cx + sideOff, cz,      'W', c1, 'seat_dining_e2'],
+          [cx + sideOff, cz + dz, 'W', c2, 'seat_dining_se'],
+          [cx, cz - spanZ * 0.5 - 0.26, 'S', c1, 'seat_dining_h1'],
+          [cx, cz + spanZ * 0.5 + 0.26, 'N', c2, 'seat_dining_h2'],
+        );
+      }
+    }
+  }
+
+  const x0 = cx - spanX * 0.5;
+  const x1 = cx + spanX * 0.5;
+  const z0 = cz - spanZ * 0.5;
+  const z1 = cz + spanZ * 0.5;
+  const longAxisX = spanX >= spanZ;
+  const tableHits = [];
+
+  sb.contactAO(x0 + 0.04, z0 + 0.04, x1 - 0.04, z1 - 0.04, 0.18);
+
+  // --- BUILD TABLETOP + UNDERFRAME + EXPANSION LEAF SEAMS ---
+  if (style === 'round') {
+    if (!expanded) {
+      // Sculptural round solid-oak knife-edge top + fluted cylindrical Japandi pedestal
+      const radius = spanX * 0.5;
+      const topDisc = sb.cylinder(cx, 0.735, cz, 0.775, radius, radius, 44, { tex: 'veneer', col: pal.wood, rough: 0.34 });
+      const bevelUnder = sb.cylinder(cx, 0.715, cz, 0.736, radius - 0.04, radius - 0.005, 44, { tex: 'veneer', col: pal.woodDark, rough: 0.40 });
+      sb.lathe(cx, cz, [
+        [0.24, 0.0], [0.23, 0.04], [0.16, 0.10], [0.135, 0.36], [0.145, 0.62], [0.22, 0.715],
+      ], 28, { tex: 'fluted', col: pal.woodDark, rough: 0.44 });
+      tableHits.push(topDisc, bevelUnder);
+    } else {
+      // Expanded Oval / Stadium table with visible center leaf split seams & split twin pedestals!
+      const ovalTop = sb.pillBox(x0, 0.72, z0, x1, 0.775, z1, {
+        tex: 'veneer', col: pal.wood, r: Math.min(spanX, spanZ) * 0.48, bevTop: 0.014, rough: 0.34,
+      });
+      tableHits.push(ovalTop);
+      // Visible center butterfly leaf reveal seams (0.52m center insert)
+      const leafHalf = 0.26;
+      if (longAxisX) {
+        for (const sx of [cx - leafHalf, cx + leafHalf]) {
+          tableHits.push(sb.furn(sx - 0.004, 0.773, z0 + 0.03, sx + 0.004, 0.778, z1 - 0.03, { col: pal.woodDark, rough: 0.55, castShadow: false }));
+        }
+        // Split twin fluted pedestals + steel under-glide rails
+        for (const px of [cx - 0.34, cx + 0.34]) {
+          sb.lathe(px, cz, [[0.18, 0.0], [0.16, 0.05], [0.11, 0.14], [0.105, 0.64], [0.16, 0.72]], 22, { tex: 'fluted', col: pal.woodDark, rough: 0.44 });
+        }
+        sb.furn(cx - 0.42, 0.685, cz - 0.14, cx + 0.42, 0.715, cz + 0.14, { col: 0x26282c, rough: 0.40, metal: 0.70, castShadow: false });
+      } else {
+        for (const sz of [cz - leafHalf, cz + leafHalf]) {
+          tableHits.push(sb.furn(x0 + 0.03, 0.773, sz - 0.004, x1 - 0.03, 0.778, sz + 0.004, { col: pal.woodDark, rough: 0.55, castShadow: false }));
+        }
+        for (const pz of [cz - 0.34, cz + 0.34]) {
+          sb.lathe(cx, pz, [[0.18, 0.0], [0.16, 0.05], [0.11, 0.14], [0.105, 0.64], [0.16, 0.72]], 22, { tex: 'fluted', col: pal.woodDark, rough: 0.44 });
+        }
+        sb.furn(cx - 0.14, 0.685, cz - 0.42, cx + 0.14, 0.715, cz + 0.42, { col: 0x26282c, rough: 0.40, metal: 0.70, castShadow: false });
+      }
+    }
+  } else if (style === 'stone') {
+    // Sleek matte sintered-stone top on architectural crossed matte-black steel spider base!
+    const topSlab = sb.pillBox(x0, 0.735, z0, x1, 0.775, z1, {
+      tex: 'quartz', col: pal.counter, r: 0.045, bevTop: 0.008, rough: 0.16, clearcoat: 0.32,
+    });
+    const subFrame = sb.furn(x0 + 0.08, 0.695, z0 + 0.08, x1 - 0.08, 0.735, z1 - 0.08, { col: 0x1e2024, rough: 0.36, metal: 0.78 });
+    tableHits.push(topSlab, subFrame);
+
+    // Architectural crossed steel spider V-legs (zero corner interference for chair knees!)
+    const steelMat = { col: 0x1d1f23, rough: 0.30, metal: 0.80 };
+    const lxSpan = Math.min(spanX * 0.36, 0.54);
+    const lzSpan = Math.min(spanZ * 0.36, 0.54);
+    if (buttToPeninsula) {
+      // Peninsula-anchored steel frame + sculpted steel V-leg on East end
+      sb.tube([[x1 - 0.24, 0.0, cz - 0.26], [x1 - 0.36, 0.36, cz], [x1 - 0.24, 0.70, cz + 0.26]], 0.026, 10, 8, steelMat);
+      sb.tube([[x1 - 0.24, 0.0, cz + 0.26], [x1 - 0.36, 0.36, cz], [x1 - 0.24, 0.70, cz - 0.26]], 0.026, 10, 8, steelMat);
+    } else {
+      sb.tube([[cx - lxSpan, 0.0, cz - lzSpan], [cx, 0.34, cz], [cx + lxSpan, 0.70, cz + lzSpan]], 0.028, 12, 8, steelMat);
+      sb.tube([[cx + lxSpan, 0.0, cz - lzSpan], [cx, 0.34, cz], [cx - lxSpan, 0.70, cz + lzSpan]], 0.028, 12, 8, steelMat);
+      sb.tube([[cx - lxSpan, 0.0, cz + lzSpan], [cx, 0.34, cz], [cx + lxSpan, 0.70, cz - lzSpan]], 0.028, 12, 8, steelMat);
+      sb.tube([[cx + lxSpan, 0.0, cz + lzSpan], [cx, 0.34, cz], [cx - lxSpan, 0.70, cz - lzSpan]], 0.028, 12, 8, steelMat);
+    }
+
+    // Crisp hairline slide-out end-leaf extension seams when expanded!
+    if (expanded) {
+      if (longAxisX) {
+        for (const sx of [x0 + 0.28, x1 - 0.28]) {
+          tableHits.push(sb.furn(sx - 0.003, 0.773, z0 + 0.015, sx + 0.003, 0.778, z1 - 0.015, { col: 0x8a8780, rough: 0.45, castShadow: false }));
+        }
+      } else {
+        for (const sz of [z0 + 0.28, z1 - 0.28]) {
+          tableHits.push(sb.furn(x0 + 0.015, 0.773, sz - 0.003, x1 - 0.015, 0.778, sz + 0.003, { col: 0x8a8780, rough: 0.45, castShadow: false }));
+        }
+      }
+    }
+  } else {
+    // 'timber' — Japandi Extendable Solid-Oak Butterfly-Leaf Table with gently splayed tapered legs!
+    const topOak = sb.pillBox(x0, 0.725, z0, x1, 0.775, z1, {
+      tex: 'veneer', col: pal.wood, r: 0.09, bevTop: 0.012, rough: 0.34,
+    });
+    const apron = sb.furn(x0 + 0.09, 0.678, z0 + 0.09, x1 - 0.09, 0.725, z1 - 0.09, { tex: 'veneer', col: pal.woodDark, rough: 0.44 });
+    tableHits.push(topOak, apron);
+
+    const legMat = { tex: 'veneer', col: pal.woodDark, rough: 0.42 };
+    if (buttToPeninsula) {
+      for (const pz of [z0 + 0.16, z1 - 0.16]) {
+        sb.tube([[x1 - 0.14, 0.0, pz], [x1 - 0.18, 0.70, pz + (pz < cz ? 0.03 : -0.03)]], 0.028, 8, 10, legMat);
+      }
+    } else {
+      const ix = 0.14, iz = 0.13;
+      const corners = [
+        [x0 + ix, z0 + iz, -0.03, -0.03],
+        [x1 - ix, z0 + iz,  0.03, -0.03],
+        [x0 + ix, z1 - iz, -0.03,  0.03],
+        [x1 - ix, z1 - iz,  0.03,  0.03],
+      ];
+      for (const [lx0, lz0, sx, sz] of corners) {
+        sb.tube([[lx0 + sx, 0.0, lz0 + sz], [lx0, 0.70, lz0]], 0.027, 8, 10, legMat);
+      }
+    }
+
+    // Concealed aluminum butterfly-leaf slide tracks + visible center leaf inlay seams when expanded!
+    if (expanded) {
+      const leafHalf = 0.25;
+      if (longAxisX) {
+        sb.furn(cx - 0.42, 0.672, cz - 0.16, cx + 0.42, 0.692, cz + 0.16, { col: 0x3b3e44, rough: 0.34, metal: 0.76, castShadow: false });
+        for (const sx of [cx - leafHalf, cx + leafHalf]) {
+          tableHits.push(sb.furn(sx - 0.004, 0.773, z0 + 0.02, sx + 0.004, 0.778, z1 - 0.02, { col: pal.woodDark, rough: 0.52, castShadow: false }));
+        }
+      } else {
+        sb.furn(cx - 0.16, 0.672, cz - 0.42, cx + 0.16, 0.692, cz + 0.42, { col: 0x3b3e44, rough: 0.34, metal: 0.76, castShadow: false });
+        for (const sz of [cz - leafHalf, cz + leafHalf]) {
+          tableHits.push(sb.furn(x0 + 0.02, 0.773, sz - 0.004, x1 - 0.02, 0.778, sz + 0.004, { col: pal.woodDark, rough: 0.52, castShadow: false }));
+        }
+      }
+    }
+  }
+
+  // Centerpiece Ceramic Vase + Dining Bowls (2 compact, 4 expanded for hosting!)
+  sb.lathe(cx, cz, [[0.044, 0.775], [0.082, 0.84], [0.078, 0.90], [0.036, 0.96], [0.042, 0.99]], 18, { col: pal.pop3, rough: 0.24, clearcoat: 0.45 });
+  const bowlOffsets = expanded
+    ? (longAxisX ? [[-0.44, -0.22], [0.44, -0.22], [-0.44, 0.22], [0.44, 0.22]] : [[-0.22, -0.44], [0.22, -0.44], [-0.22, 0.44], [0.22, 0.44]])
+    : (longAxisX ? [[-0.28, -0.20], [0.28, 0.20]] : [[-0.20, -0.28], [0.20, 0.28]]);
+  for (const [bx, bz] of bowlOffsets) {
+    sb.lathe(cx + bx, cz + bz, [[0.045, 0.775], [0.078, 0.798], [0.086, 0.822]], 16, { col: 0xf8f6f0, rough: 0.22, clearcoat: 0.40 });
+  }
+
+  // Spawn all 4 (compact) or 6–8 (expanded) clickable sculpted dining chairs!
+  for (const [qx, qz, dir, col, sid] of chairs) {
+    addDiningChair(sb, qx, qz, dir, col, pal, sid);
+  }
+
+  const styleNames = {
+    timber: 'Extendable Oak Table',
+    round: expanded ? 'Oval Extended Table' : 'Round Extendable Table',
+    stone: 'Sintered Stone Table',
+  };
+  const lengthM = Number(Math.max(spanX, spanZ).toFixed(2));
+  const widthM = Number(Math.min(spanX, spanZ).toFixed(2));
+  const label = styleNames[style] || 'Dining Table';
+
+  // Register direct 3D click-to-expand interactivity right on the dining tabletop!
+  sb.interactions.register({
+    id: 'dining_table',
+    type: 'dining_toggle',
+    label,
+    expanded,
+    seatsCount: chairs.length,
+    lengthM,
+    widthM,
+    compactTip: `Expand ${label} (${lengthM.toFixed(2)}m · ${chairs.length}-Pax → Click to Expand)`,
+    expandedTip: `Fold ${label} (${lengthM.toFixed(2)}m · ${chairs.length}-Pax → Click for Compact)`,
+  }, tableHits);
+
+  sb.meta.dining = {
+    style,
+    orient,
+    expanded,
+    cx,
+    cz,
+    x0,
+    x1,
+    z0,
+    z1,
+    lengthM,
+    widthM,
+    seatsCount: chairs.length,
+    label,
+    chairs: chairs.map(([qx, qz, dir, , id]) => ({ x: qx, z: qz, dir, id })),
+  };
+
+  return { cx, cz, x0, x1, z0, z1, seatsCount: chairs.length, lengthM, widthM };
 }

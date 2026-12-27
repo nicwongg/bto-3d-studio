@@ -60,9 +60,9 @@ export function calculateBudget(state) {
   if (brewBudget) raw.push(brewBudget);
 
   raw.push([
-    state.bed2Wall === 'walkin' ? 'Walk-In Wardrobe + His Study Credenza' : 'Master & Bed 2 Wardrobes + His & Hers Study Credenzas',
-    state.bed2Wall === 'walkin' ? 8.5 : 5.6,
-    state.bed2Wall === 'walkin' ? 11.4 : 7.4,
+    state.bed2Wall === 'walkin' ? 'Walk-In Wardrobe + His Study Credenza' : 'Master Wardrobe + His & Hers Study Credenzas',
+    state.bed2Wall === 'walkin' ? 8.5 : 3.8,
+    state.bed2Wall === 'walkin' ? 11.4 : 5.2,
   ]);
   if (state.concealHS) raw.push(['Bomb Shelter Fluted Wrap + Shoe Bench', 3.2, 4.5]);
   raw.push(['TV Console, Yard Window & Stacked W/D Tray', 2.6, 3.8]);

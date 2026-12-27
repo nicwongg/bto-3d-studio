@@ -285,7 +285,9 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
       });
 
       const doors = unit.interactions.getAll().filter((i) => (i.type === 'hinge' || i.type === 'slide') && !i.id.startsWith('lid_'));
-      expect(doors.length, `${cfg.label} door count`).toBeGreaterThanOrEqual(cfg.bed2Wall === 'walkin' ? 10 : 12);
+      expect(doors.length, `${cfg.label} door count`).toBeGreaterThanOrEqual(cfg.bed2Wall === 'walkin' ? 10 : 11);
+      // Her WFH built-in wardrobe was removed -> door_wardrobe_bed2 must not exist!
+      expect(unit.interactions.get('door_wardrobe_bed2')).toBeNull();
 
       // Test every door at 50% and 100% open simultaneously (catches door-vs-furniture AND door-vs-door clashes!)
       for (const prog of [0.5, 1.0]) {
@@ -384,7 +386,7 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
     unit.root.updateMatrixWorld(true);
 
     // Every interior room camera preset MUST have a clean wall-free line of sight to its target in Full 2.6m mode!
-    const roomCams = ['living', 'brew', 'his_wfh', 'her_wfh', 'master'];
+    const roomCams = ['living', 'dining', 'brew', 'his_wfh', 'her_wfh', 'master'];
     for (const key of roomCams) {
       const p = CAM_PRESETS[key];
       const camPos = new THREE.Vector3(
@@ -411,5 +413,60 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
 
     unit.builder.dispose();
   });
+
+  it('validates ALL 72 Expandable Dining Table combinations (4 kitchens × 3 styles × 3 orientations × compact/expanded) stay 100% collision-free', () => {
+    const kitchenWestLimit = { island: 3.315, galley: 2.91, glass: 2.57, open: 2.48 };
+    for (const kitchenMode of ['island', 'galley', 'open', 'glass']) {
+      for (const diningStyle of ['timber', 'round', 'stone']) {
+        for (const diningOrient of ['ew', 'ns', 'wall']) {
+          const compactUnit = buildBTOUnit(MOCK_TEXTURES, {
+            ...createInitialState(),
+            wallHeightMode: 'full',
+            kitchenMode,
+            diningStyle,
+            diningOrient,
+            diningExpanded: false,
+          });
+          const expandedUnit = buildBTOUnit(MOCK_TEXTURES, {
+            ...createInitialState(),
+            wallHeightMode: 'full',
+            kitchenMode,
+            diningStyle,
+            diningOrient,
+            diningExpanded: true,
+          });
+
+          const dc = compactUnit.meta.dining;
+          const de = expandedUnit.meta.dining;
+          const tag = `${kitchenMode}/${diningStyle}/${diningOrient}`;
+
+          // Expanded mode must meaningfully expand table length (>= 44cm) and add seating (4 -> 6 or 8 pax)!
+          expect(de.lengthM - dc.lengthM, `${tag} expansion delta`).toBeGreaterThanOrEqual(0.44);
+          expect(dc.seatsCount, `${tag} compact seats`).toBe(4);
+          expect(de.seatsCount, `${tag} expanded seats`).toBeGreaterThanOrEqual(6);
+
+          // Verify both compact & expanded tabletops and EVERY dining chair clear all walls, kitchen, dry bar, and Bomb Shelter door!
+          const westLim = kitchenWestLimit[kitchenMode];
+          for (const [modeLabel, d] of [['compact', dc], ['expanded', de]]) {
+            expect(d.x0, `${tag} ${modeLabel} x0`).toBeGreaterThanOrEqual(westLim);
+            expect(d.x1, `${tag} ${modeLabel} x1`).toBeLessThanOrEqual(5.44);
+            expect(d.z0, `${tag} ${modeLabel} z0`).toBeGreaterThanOrEqual(6.70);
+            expect(d.z1, `${tag} ${modeLabel} z1`).toBeLessThanOrEqual(9.75);
+
+            for (const ch of d.chairs) {
+              // Chair half-footprint ~0.21m -> verify clear of kitchen West edge, East wall 5.44, Dry Bar 6.66 & Shelter door swing 10.16!
+              expect(ch.x - 0.20, `${tag} ${modeLabel} chair ${ch.id} west`).toBeGreaterThanOrEqual(westLim);
+              expect(ch.x + 0.20, `${tag} ${modeLabel} chair ${ch.id} east`).toBeLessThanOrEqual(5.46);
+              expect(ch.z - 0.20, `${tag} ${modeLabel} chair ${ch.id} north`).toBeGreaterThanOrEqual(6.70);
+              expect(ch.z + 0.20, `${tag} ${modeLabel} chair ${ch.id} south`).toBeLessThanOrEqual(10.05);
+            }
+          }
+
+          compactUnit.builder.dispose();
+          expandedUnit.builder.dispose();
+        }
+      }
+    }
+  }, 30000);
 });
 

@@ -69,6 +69,10 @@ export class InteractionRegistry {
         return item.open
           ? `Lower ${item.label} (${item.standCm || 112} → ${item.sitCm || 74} cm)`
           : `Raise ${item.label} (${item.sitCm || 74} → ${item.standCm || 112} cm)`;
+      case 'dining_toggle':
+        return item.expanded
+          ? (item.expandedTip || `Fold ${item.label} to Compact (4-Pax)`)
+          : (item.compactTip || `Expand ${item.label} for Hosting (6–8 Pax)`);
       case 'robovac':
         return item.active && !item.returning
           ? 'Robo-Vac Cleaning → Click to Return to Dock'
@@ -136,6 +140,12 @@ export class InteractionRegistry {
     if (item.type === 'desk') {
       item.open = !item.open;
       return { action: item.open ? 'desk_up' : 'desk_down', item };
+    }
+
+    if (item.type === 'dining_toggle') {
+      item.expanded = !item.expanded;
+      if (callbacks.onToggleDining) callbacks.onToggleDining(item.expanded, item);
+      return { action: item.expanded ? 'dining_expanded' : 'dining_compact', item };
     }
 
     if (item.type === 'seat') {

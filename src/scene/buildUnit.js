@@ -3,8 +3,7 @@ import { X, Z, gx, gz, PALETTES } from './constants.js';
 import { StudioBuilder } from './geometry.js';
 import {
   addSculptedSofa,
-  addDiningChair,
-  addWFHChair,
+  addExpandableDiningSet,
   addSculptedBed,
   addCeramicLamp,
   addOliveTree,
@@ -551,38 +550,19 @@ export function buildBTOUnit(textures, state) {
       addFreestandingFridge(sb, frX0, 8.65, frX1, 9.35, 'N', tallH);
     }
 
-    // Dining Table, Peninsula & 4 Clickable Bentwood Chairs
+    // Kitchen Peninsula (Island Mode) + Expandable Dining Table & Clickable Bentwood Chairs!
     if (state.kitchenMode === 'island') {
       sb.cabinet(2.78, 7.48, 3.32, 9.38, 0.90, { col: pal.wood, tex: 'fluted', topCol: pal.counter, uvScale: 1.6 });
-      sb.contactAO(3.34, 7.72, 4.54, 8.56, 0.18);
-      sb.pillBox(3.32, 0.72, 7.72, 4.54, 0.775, 8.56, { tex: 'veneer', col: pal.wood, r: 0.14, bevTop: 0.012, rough: 0.34 });
-      for (const pz of [7.94, 8.34]) {
-        sb.lathe(4.32, pz, [[0.068, 0.0], [0.056, 0.36], [0.062, 0.72]], 16, { tex: 'veneer', col: pal.woodDark, rough: 0.42 });
-      }
-    } else {
-      const dtShift = state.kitchenMode === 'galley' ? 0.08 : 0.0;
-      sb.contactAO(3.34 + dtShift, 7.72, 4.56 + dtShift, 8.56, 0.18);
-      sb.pillBox(3.34 + dtShift, 0.72, 7.72, 4.56 + dtShift, 0.775, 8.56, { tex: 'veneer', col: pal.wood, r: 0.22, bevTop: 0.012, rough: 0.34 });
-      for (const px of [3.66 + dtShift, 4.24 + dtShift]) {
-        sb.lathe(px, 8.14, [[0.11, 0.0], [0.092, 0.20], [0.082, 0.42], [0.098, 0.72]], 18, { tex: 'veneer', col: pal.woodDark, rough: 0.42 });
-      }
     }
-    const dcShift = state.kitchenMode === 'galley' ? 0.08 : 0.0;
-    sb.lathe(3.94 + dcShift, 8.14, [[0.044, 0.775], [0.082, 0.84], [0.078, 0.90], [0.036, 0.96], [0.042, 0.99]], 18, { col: pal.pop3, rough: 0.24, clearcoat: 0.45 });
-    sb.lathe(3.64 + dcShift, 7.92, [[0.045, 0.775], [0.078, 0.798], [0.086, 0.822]], 16, { col: 0xf8f6f0, rough: 0.22, clearcoat: 0.40 });
-    sb.lathe(4.22 + dcShift, 8.34, [[0.045, 0.775], [0.078, 0.798], [0.086, 0.822]], 16, { col: 0xf8f6f0, rough: 0.22, clearcoat: 0.40 });
-    addDiningChair(sb, 3.66 + dcShift, 7.46, 'S', pal.pop1, pal, 'seat_dining_nw');
-    addDiningChair(sb, 4.22 + dcShift, 7.46, 'S', pal.pop2, pal, 'seat_dining_ne');
-    addDiningChair(sb, 3.66 + dcShift, 8.82, 'N', pal.pop2, pal, 'seat_dining_sw');
-    addDiningChair(sb, 4.22 + dcShift, 8.82, 'N', pal.pop1, pal, 'seat_dining_se');
+    const diningInfo = addExpandableDiningSet(sb, state, pal);
 
-    // Individually Toggleable Akari Dining Pendant
+    // Individually Toggleable Akari Dining Pendant (auto-centered over active dining table & orientation!)
     if (state.wallHeightMode === 'full') {
       const akOn = Boolean(state.interiorLights);
-      const akMesh = sb.sphere(3.94 + dcShift, 2.14, 8.14, 0.21, 0.135, 0.21, {
+      const akMesh = sb.sphere(diningInfo.cx, 2.14, diningInfo.cz, 0.21, 0.135, 0.21, {
         col: akOn ? 0xfff5e0 : 0xe8e3d8, rough: 0.90, emis: akOn ? 1.55 : 0.0, emisCol: 0xffe5b3, castShadow: false, unique: true,
       });
-      sb.cylinder(3.94 + dcShift, 2.27, 8.14, 2.59, 0.007, 0.007, 8, { col: 0xd8d5ce, castShadow: false });
+      sb.cylinder(diningInfo.cx, 2.27, diningInfo.cz, 2.59, 0.007, 0.007, 8, { col: 0xd8d5ce, castShadow: false });
       sb.interactions.register({
         id: 'lamp_akari',
         type: 'lamp',
@@ -694,11 +674,11 @@ export function buildBTOUnit(textures, state) {
       const stool = sb.lathe(7.92, 4.25, [[0.18, 0.0], [0.20, 0.22], [0.20, 0.42], [0.16, 0.44]], 20, { col: pal.pop1, tex: 'boucle', rough: 0.90 });
       sb.registerSeat({ id: 'seat_walkin_stool', label: 'Walk-In Vanity Stool', note: 'Dressing Table View', localPos: [7.92, 4.25], seatHeight: 1.08, yaw: -Math.PI / 2, pitch: -0.04 }, [stool]);
     } else {
-      // Soft designer lilac accent wall behind Her standing desk + woven lilac-oatmeal rug
+      // Soft designer lilac accent wall full-width behind Her standing desk + woven lilac-oatmeal rug
       if (state.wallHeightMode !== 'low') {
-        sb.furn(6.32, 0.01, Z.MB_B2 + 0.056, 8.84, wallCap - 0.01, Z.MB_B2 + 0.068, { col: 0xe6dcef, rough: 0.86, castShadow: false });
+        sb.furn(5.57, 0.01, Z.MB_B2 + 0.056, 8.84, wallCap - 0.01, Z.MB_B2 + 0.068, { col: 0xe6dcef, rough: 0.86, castShadow: false });
       }
-      sb.floor(6.62, 4.24, 8.52, 5.58, { tex: 'rug', col: 0xddd3e7, y: 0.012, th: 0.012, rough: 0.94 });
+      sb.floor(6.28, 4.18, 8.52, 5.62, { tex: 'rug', col: 0xddd3e7, y: 0.012, th: 0.012, rough: 0.94 });
 
       // Simple airy Electronic Standing Desk + Single 32" Monitor + MacBook Air along lilac North wall
       addHerStandingDesk(sb, 7.78, 3.79, 'N', pal);
@@ -730,24 +710,6 @@ export function buildBTOUnit(textures, state) {
         }
       }
 
-      // Built-in West storage wardrobe + realistic 54cm cabinet door swinging cleanly into open walkway (zero desk clash!)
-      sb.furn(5.72, 0, 3.42, 6.28, tallH, 5.14, { tex: 'cab_doors', topTex: null, col: pal.cabinet, topCol: pal.wood, rough: 0.46, uvScale: 0.9 });
-      sb.hingedDoor({
-        id: 'door_wardrobe_bed2',
-        label: 'Her WFH Wardrobe Door',
-        hingeX: 6.30,
-        hingeZ: 4.98,
-        freeX: 6.30,
-        freeZ: 4.44,
-        h: tallH,
-        col: pal.cabinet,
-        tex: 'cab_doors',
-        thick: 0.032,
-        openAngle: -1.50, // Swings East into open room center, 100% clear of Her standing desk & entry door!
-        handleCol: pal.brass,
-        isDoorGroup: false,
-      });
-      sb.contactAO(5.72, 3.42, 6.32, 5.14, 0.12);
       addAirconUnit(sb, 7.64, Z.B2_B3 - 0.06, 'N', 0.88, pal, X.COR_E + 0.06, 'ac_bed2', 'Her WFH Aircon');
     }
 

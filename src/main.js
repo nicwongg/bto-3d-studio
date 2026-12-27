@@ -340,13 +340,28 @@ function raycastInteract(clientX, clientY) {
 
 function triggerInteractive(id) {
   if (!unitData) return null;
-  const res = unitData.interactions.trigger(id, { onSit: enterSeatMode });
+  const res = unitData.interactions.trigger(id, {
+    onSit: enterSeatMode,
+    onToggleDining: (expanded) => {
+      state.diningExpanded = expanded;
+      state.isBare = false;
+      rebuildUnit();
+      syncUI();
+    },
+  });
   if (!res) return null;
   const { action, item } = res;
   if (action === 'opened') showToast(`Opened ${item.label}`);
   else if (action === 'closed') showToast(`Closed ${item.label}`);
   else if (action === 'desk_up') showToast(`Raised ${item.label} → ${item.standCm || 112} cm (Stand)`);
   else if (action === 'desk_down') showToast(`Lowered ${item.label} → ${item.sitCm || 74} cm (Sit)`);
+  else if (action === 'dining_expanded') {
+    const d = unitData?.meta?.dining;
+    showToast(`Expanded ${d?.label || item.label} (${d?.lengthM?.toFixed(2) || '1.76'}m · ${d?.seatsCount || 6}-Pax)`);
+  } else if (action === 'dining_compact') {
+    const d = unitData?.meta?.dining;
+    showToast(`Folded ${d?.label || item.label} to Compact (${d?.lengthM?.toFixed(2) || '1.24'}m · ${d?.seatsCount || 4}-Pax)`);
+  }
   else if (action === 'fan_speed') showToast(`${item.label} → ${res.speedName}`);
   else if (action === 'ac_on') showToast(`${item.label} Airflow ON`);
   else if (action === 'ac_off') showToast(`${item.label} Airflow OFF`);
@@ -695,7 +710,7 @@ function syncUI() {
   document.getElementById('theme-subtitle').textContent = `${themeLabel} · No OCS · 12.90m × 8.95m`;
 
   document.querySelectorAll('.preset-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.preset === state.preset));
-  document.querySelectorAll('.seg-btn').forEach((btn) => btn.classList.toggle('active', state[btn.dataset.opt] === btn.dataset.val));
+  document.querySelectorAll('.seg-btn').forEach((btn) => btn.classList.toggle('active', String(state[btn.dataset.opt]) === btn.dataset.val));
   document.querySelectorAll('.style-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.style === state.style));
   document.querySelectorAll('.wallh-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.wallh === state.wallHeightMode));
 
@@ -732,17 +747,19 @@ document.querySelectorAll('.preset-btn').forEach((btn) => btn.addEventListener('
 }));
 
 document.querySelectorAll('.seg-btn').forEach((btn) => btn.addEventListener('click', () => {
-  state[btn.dataset.opt] = btn.dataset.val;
+  const opt = btn.dataset.opt;
+  const rawVal = btn.dataset.val;
+  state[opt] = rawVal === 'true' ? true : (rawVal === 'false' ? false : rawVal);
   state.isBare = false;
-  if (btn.dataset.opt === 'lightStyle') {
+  if (opt === 'lightStyle') {
     state.interiorLights = true;
     if (state.wallHeightMode !== 'full') state.wallHeightMode = 'full';
-  } else {
+  } else if (opt !== 'diningStyle' && opt !== 'diningOrient' && opt !== 'diningExpanded') {
     state.preset = 'custom';
   }
   syncUI();
   rebuildUnit();
-  if (btn.dataset.opt === 'brewMode' && activeCamName === 'brew' && !state.walkMode && !seatState.active) setOrbitPreset('brew');
+  if (opt === 'brewMode' && activeCamName === 'brew' && !state.walkMode && !seatState.active) setOrbitPreset('brew');
 }));
 
 document.querySelectorAll('.style-btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -881,6 +898,9 @@ window.__setView = (preset, wallMode, style, kitchenMode, brewMode, opts = {}) =
     if (typeof opts.interiorLights === 'boolean' && state.interiorLights !== opts.interiorLights) { state.interiorLights = opts.interiorLights; dirty = true; }
     if (typeof opts.lightStyle === 'string' && state.lightStyle !== opts.lightStyle) { state.lightStyle = opts.lightStyle; dirty = true; }
     if (typeof opts.dualLivingAC === 'boolean' && state.dualLivingAC !== opts.dualLivingAC) { state.dualLivingAC = opts.dualLivingAC; state.isBare = false; dirty = true; }
+    if (typeof opts.diningStyle === 'string' && state.diningStyle !== opts.diningStyle) { state.diningStyle = opts.diningStyle; state.isBare = false; dirty = true; }
+    if (typeof opts.diningOrient === 'string' && state.diningOrient !== opts.diningOrient) { state.diningOrient = opts.diningOrient; state.isBare = false; dirty = true; }
+    if (typeof opts.diningExpanded === 'boolean' && state.diningExpanded !== opts.diningExpanded) { state.diningExpanded = opts.diningExpanded; state.isBare = false; dirty = true; }
     if (typeof opts.sunVal === 'number') {
       state.sunVal = opts.sunVal;
       document.getElementById('sun-slider').value = String(opts.sunVal);
