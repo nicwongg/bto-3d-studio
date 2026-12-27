@@ -44,7 +44,8 @@ export function createInitialState() {
     bed2Wall: 'solid',       // 'solid' (Her WFH Room) | 'walkin' (Walk-In Wardrobe)
     kitchenMode: 'island',   // 'island' | 'galley' | 'open' | 'glass'
     diningStyle: 'timber',   // 'timber' (Extendable Oak) | 'round' (Round <-> Oval) | 'stone' (Sintered Stone)
-    diningOrient: 'ew',      // 'ew' (East-West) | 'ns' (North-South) | 'wall' (Wall-Hugging)
+    diningOrient: 'ew',      // 'ew' (East-West) | 'ns' (North-South)
+    diningPlace: 'center',   // 'center' (Center / Island) | 'wall' (Against Study Wall)
     diningExpanded: false,   // false (Compact 4-Pax) | true (Expanded 6-8 Pax)
     brewMode: 'drybar',      // 'drybar' | 'peninsula' | 'living_niche'
     concealHS: true,
@@ -67,7 +68,7 @@ export function createInitialState() {
 export const PRESETS = {
   flex_3br: {
     name: 'Standard',
-    note: 'Zero hacking: solid-walled His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, inner-corner PC & Aeron) + Her lilac-accented WFH (standing desk, 32" monitor, MacBook Air & Mineral Aeron), L + Peninsula kitchen, and Coffee/Matcha Dry Bar.',
+    note: 'Zero hacking: solid-walled His WFH (standing desk, dual 27" monitors on arms, MacBook Pro, inner-corner PC & Aeron) + Her lilac-accented WFH (standing desk, 32" monitor, MacBook Air & Mineral Aeron), L + Peninsula kitchen with cooker hood, and Coffee/Matcha Dry Bar.',
     bed2Wall: 'solid',
     kitchenMode: 'island',
     brewMode: 'drybar',
@@ -87,7 +88,7 @@ export const PRESETS = {
   },
   galley_wfh: {
     name: 'Parallel Galley',
-    note: 'Zero hacking: standard solid-walled rooms paired with a walkable Parallel Galley kitchen (freestanding SW fridge + full-height induction spine) and Bath-2-plumbed Coffee/Matcha Dry Bar.',
+    note: 'Zero hacking: vented Parallel Galley kitchen (West-wall sink, dish rack & induction hob with cooker hood vented to Service Yard; East-spine freestanding fridge & dry serving counter) plus Bath-2-plumbed Coffee/Matcha Dry Bar.',
     bed2Wall: 'solid',
     kitchenMode: 'galley',
     brewMode: 'drybar',

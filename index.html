@@ -192,11 +192,14 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label">Dining Orientation &amp; Expansion</label>
-            <div class="seg-group seg-3" style="margin-bottom:6px">
-              <button data-opt="diningOrient" data-val="ew" class="seg-btn" type="button">East–West</button>
-              <button data-opt="diningOrient" data-val="ns" class="seg-btn" type="button">North–South</button>
-              <button data-opt="diningOrient" data-val="wall" class="seg-btn" type="button">Wall-Hugging</button>
+            <label class="field-label">Dining Orientation <small>(2 Orientations + Wall/Center)</small></label>
+            <div class="seg-group seg-2" style="margin-bottom:6px">
+              <button data-opt="diningOrient" data-val="ew" class="seg-btn" type="button">East–West (Horiz.)</button>
+              <button data-opt="diningOrient" data-val="ns" class="seg-btn" type="button">North–South (Vert.)</button>
+            </div>
+            <div class="seg-group seg-2" style="margin-bottom:6px">
+              <button data-opt="diningPlace" data-val="center" class="seg-btn" type="button">Center / Island</button>
+              <button data-opt="diningPlace" data-val="wall" class="seg-btn" type="button">Against Study Wall</button>
             </div>
             <div class="seg-group seg-2">
               <button data-opt="diningExpanded" data-val="false" class="seg-btn" type="button">Compact (4-Pax)</button>

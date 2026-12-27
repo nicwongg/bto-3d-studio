@@ -161,7 +161,7 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
     }
   });
 
-  it('keeps kitchen gooseneck sink tap cleanly below above-sink dish rack and dish rack below upper cabinets across all 4 kitchen layouts', () => {
+  it('keeps kitchen gooseneck sink tap cleanly below above-sink dish rack, dish rack below upper cabinets, and mounts a vented cooker hood in all 4 kitchen layouts', () => {
     for (const kitchenMode of ['island', 'galley', 'open', 'glass']) {
       const unit = buildBTOUnit(MOCK_TEXTURES, {
         ...createInitialState(),
@@ -171,13 +171,14 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
       const fb = unit.meta.fridgeBounds;
       expect(fb).not.toBeNull();
       expect(fb.x0).toBeGreaterThanOrEqual(0.08);
-      expect(fb.x1).toBeLessThanOrEqual(2.75);
+      expect(fb.x1).toBeLessThanOrEqual(2.86);
 
       if (kitchenMode === 'galley') {
-        // SW corner freestanding fridge facing East into open 1.38m galley floor!
-        expect(fb.faceDir).toBe('E');
-        expect(fb.x1).toBeLessThanOrEqual(0.85);
-        expect(fb.z0).toBeGreaterThanOrEqual(8.55);
+        // East-spine freestanding fridge facing West into open 1.39m galley aisle (while Hob + Cooker Hood sit on solid West wall!)
+        expect(fb.faceDir).toBe('W');
+        expect(fb.x0).toBeGreaterThanOrEqual(2.08);
+        expect(fb.x1).toBeLessThanOrEqual(2.86);
+        expect(fb.x0 - 0.73).toBeGreaterThanOrEqual(1.35);
       } else {
         expect(fb.faceDir).toBe('N');
       }
@@ -186,6 +187,15 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
         expect(unit.interactions.get('door_kitchen_glass')).not.toBeNull();
         // Freestanding fridge must stay strictly West of the Glass Partition at X = 2.55
         expect(fb.x1).toBeLessThanOrEqual(2.50);
+      }
+
+      // Cooker hood clearance: >= 60cm above 0.88m induction hob across ALL 4 layouts; Parallel Galley vents to Service Yard!
+      const hood = unit.meta.cookerHood;
+      expect(hood, `cookerHood in ${kitchenMode}`).toBeDefined();
+      expect(hood.y0 - 0.88, `hood clearance in ${kitchenMode}`).toBeGreaterThanOrEqual(0.60);
+      if (kitchenMode === 'galley') {
+        expect(hood.faceDir).toBe('E');
+        expect(hood.ventedToYard).toBe(true);
       }
 
       // Vertical clearance: gooseneck faucet arch < dish rack base < upper cabinet underside
@@ -414,59 +424,62 @@ describe('Architectural Ergonomics & Spatial Sanity Audits', () => {
     unit.builder.dispose();
   });
 
-  it('validates ALL 72 Expandable Dining Table combinations (4 kitchens × 3 styles × 3 orientations × compact/expanded) stay 100% collision-free', () => {
+  it('validates ALL 96 Expandable Dining Table combinations (4 kitchens × 3 styles × 2 orientations × 2 placements × compact/expanded) stay 100% collision-free', () => {
     const kitchenWestLimit = { island: 3.315, galley: 2.91, glass: 2.57, open: 2.48 };
     for (const kitchenMode of ['island', 'galley', 'open', 'glass']) {
       for (const diningStyle of ['timber', 'round', 'stone']) {
-        for (const diningOrient of ['ew', 'ns', 'wall']) {
-          const compactUnit = buildBTOUnit(MOCK_TEXTURES, {
-            ...createInitialState(),
-            wallHeightMode: 'full',
-            kitchenMode,
-            diningStyle,
-            diningOrient,
-            diningExpanded: false,
-          });
-          const expandedUnit = buildBTOUnit(MOCK_TEXTURES, {
-            ...createInitialState(),
-            wallHeightMode: 'full',
-            kitchenMode,
-            diningStyle,
-            diningOrient,
-            diningExpanded: true,
-          });
+        for (const diningOrient of ['ew', 'ns']) {
+          for (const diningPlace of ['center', 'wall']) {
+            const compactUnit = buildBTOUnit(MOCK_TEXTURES, {
+              ...createInitialState(),
+              wallHeightMode: 'full',
+              kitchenMode,
+              diningStyle,
+              diningOrient,
+              diningPlace,
+              diningExpanded: false,
+            });
+            const expandedUnit = buildBTOUnit(MOCK_TEXTURES, {
+              ...createInitialState(),
+              wallHeightMode: 'full',
+              kitchenMode,
+              diningStyle,
+              diningOrient,
+              diningPlace,
+              diningExpanded: true,
+            });
 
-          const dc = compactUnit.meta.dining;
-          const de = expandedUnit.meta.dining;
-          const tag = `${kitchenMode}/${diningStyle}/${diningOrient}`;
+            const dc = compactUnit.meta.dining;
+            const de = expandedUnit.meta.dining;
+            const tag = `${kitchenMode}/${diningStyle}/${diningOrient}/${diningPlace}`;
 
-          // Expanded mode must meaningfully expand table length (>= 44cm) and add seating (4 -> 6 or 8 pax)!
-          expect(de.lengthM - dc.lengthM, `${tag} expansion delta`).toBeGreaterThanOrEqual(0.44);
-          expect(dc.seatsCount, `${tag} compact seats`).toBe(4);
-          expect(de.seatsCount, `${tag} expanded seats`).toBeGreaterThanOrEqual(6);
+            // Expanded mode must meaningfully expand table length (>= 44cm) and add seating (4 -> 6 or 8 pax)!
+            expect(de.lengthM - dc.lengthM, `${tag} expansion delta`).toBeGreaterThanOrEqual(0.44);
+            expect(dc.seatsCount, `${tag} compact seats`).toBe(4);
+            expect(de.seatsCount, `${tag} expanded seats`).toBeGreaterThanOrEqual(6);
 
-          // Verify both compact & expanded tabletops and EVERY dining chair clear all walls, kitchen, dry bar, and Bomb Shelter door!
-          const westLim = kitchenWestLimit[kitchenMode];
-          for (const [modeLabel, d] of [['compact', dc], ['expanded', de]]) {
-            expect(d.x0, `${tag} ${modeLabel} x0`).toBeGreaterThanOrEqual(westLim);
-            expect(d.x1, `${tag} ${modeLabel} x1`).toBeLessThanOrEqual(5.44);
-            expect(d.z0, `${tag} ${modeLabel} z0`).toBeGreaterThanOrEqual(6.70);
-            expect(d.z1, `${tag} ${modeLabel} z1`).toBeLessThanOrEqual(9.75);
+            // Verify both compact & expanded tabletops and EVERY dining chair clear all walls, kitchen, dry bar, and Bomb Shelter door!
+            const westLim = kitchenWestLimit[kitchenMode];
+            for (const [modeLabel, d] of [['compact', dc], ['expanded', de]]) {
+              expect(d.x0, `${tag} ${modeLabel} x0`).toBeGreaterThanOrEqual(westLim);
+              expect(d.x1, `${tag} ${modeLabel} x1`).toBeLessThanOrEqual(5.44);
+              expect(d.z0, `${tag} ${modeLabel} z0`).toBeGreaterThanOrEqual(6.70);
+              expect(d.z1, `${tag} ${modeLabel} z1`).toBeLessThanOrEqual(9.75);
 
-            for (const ch of d.chairs) {
-              // Chair half-footprint ~0.21m -> verify clear of kitchen West edge, East wall 5.44, Dry Bar 6.66 & Shelter door swing 10.16!
-              expect(ch.x - 0.20, `${tag} ${modeLabel} chair ${ch.id} west`).toBeGreaterThanOrEqual(westLim);
-              expect(ch.x + 0.20, `${tag} ${modeLabel} chair ${ch.id} east`).toBeLessThanOrEqual(5.46);
-              expect(ch.z - 0.20, `${tag} ${modeLabel} chair ${ch.id} north`).toBeGreaterThanOrEqual(6.70);
-              expect(ch.z + 0.20, `${tag} ${modeLabel} chair ${ch.id} south`).toBeLessThanOrEqual(10.05);
+              for (const ch of d.chairs) {
+                expect(ch.x - 0.20, `${tag} ${modeLabel} chair ${ch.id} west`).toBeGreaterThanOrEqual(westLim);
+                expect(ch.x + 0.20, `${tag} ${modeLabel} chair ${ch.id} east`).toBeLessThanOrEqual(5.46);
+                expect(ch.z - 0.20, `${tag} ${modeLabel} chair ${ch.id} north`).toBeGreaterThanOrEqual(6.70);
+                expect(ch.z + 0.20, `${tag} ${modeLabel} chair ${ch.id} south`).toBeLessThanOrEqual(10.05);
+              }
             }
-          }
 
-          compactUnit.builder.dispose();
-          expandedUnit.builder.dispose();
+            compactUnit.builder.dispose();
+            expandedUnit.builder.dispose();
+          }
         }
       }
     }
-  }, 30000);
+  }, 45000);
 });
 

@@ -754,7 +754,7 @@ document.querySelectorAll('.seg-btn').forEach((btn) => btn.addEventListener('cli
   if (opt === 'lightStyle') {
     state.interiorLights = true;
     if (state.wallHeightMode !== 'full') state.wallHeightMode = 'full';
-  } else if (opt !== 'diningStyle' && opt !== 'diningOrient' && opt !== 'diningExpanded') {
+  } else if (opt !== 'diningStyle' && opt !== 'diningOrient' && opt !== 'diningPlace' && opt !== 'diningExpanded') {
     state.preset = 'custom';
   }
   syncUI();
@@ -900,6 +900,7 @@ window.__setView = (preset, wallMode, style, kitchenMode, brewMode, opts = {}) =
     if (typeof opts.dualLivingAC === 'boolean' && state.dualLivingAC !== opts.dualLivingAC) { state.dualLivingAC = opts.dualLivingAC; state.isBare = false; dirty = true; }
     if (typeof opts.diningStyle === 'string' && state.diningStyle !== opts.diningStyle) { state.diningStyle = opts.diningStyle; state.isBare = false; dirty = true; }
     if (typeof opts.diningOrient === 'string' && state.diningOrient !== opts.diningOrient) { state.diningOrient = opts.diningOrient; state.isBare = false; dirty = true; }
+    if (typeof opts.diningPlace === 'string' && state.diningPlace !== opts.diningPlace) { state.diningPlace = opts.diningPlace; state.isBare = false; dirty = true; }
     if (typeof opts.diningExpanded === 'boolean' && state.diningExpanded !== opts.diningExpanded) { state.diningExpanded = opts.diningExpanded; state.isBare = false; dirty = true; }
     if (typeof opts.sunVal === 'number') {
       state.sunVal = opts.sunVal;

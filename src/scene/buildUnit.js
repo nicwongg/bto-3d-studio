@@ -28,6 +28,7 @@ import {
   addTrackLight,
   addSheerCurtain,
   addInductionHob,
+  addCookerHood,
   addHermanMillerAeron,
   addWorkstationPC,
   addHisStandingDesk,
@@ -488,62 +489,76 @@ export function buildBTOUnit(textures, state) {
     addOliveTree(sb, 8.50, 12.18, pal);
     addAirconUnit(sb, 5.48, Z.SOUTH - 0.09, 'N', 1.08, pal, X.HS_E + 0.14, 'ac_living', 'Living Room Aircon');
 
-    // --- 7. KITCHEN (4 FREESTANDING-FRIDGE LAYOUTS + OPENABLE FRENCH-DOOR FRIDGE + 2-TIER DISH RACK!) ---
-    const westEndZ = state.kitchenMode === 'galley' ? 8.48 : 9.36;
+    // --- 7. KITCHEN (4 FREESTANDING-FRIDGE LAYOUTS + VENTED COOKER HOOD + 2-TIER DISH RACK!) ---
+    const isGalley = state.kitchenMode === 'galley';
+    const westEndZ = 9.36;
+    const sinkZ0 = isGalley ? 6.76 : 6.96;
+    const sinkZ1 = isGalley ? 7.42 : 7.68;
+    const sinkMidZ = (sinkZ0 + sinkZ1) * 0.5;
+
     sb.furn(0.14, 0, 6.68, 0.68, 0.09, westEndZ - 0.04, { col: 0x242220, rough: 0.85 });
-    sb.furn(0.10, 0.09, 6.64, 0.72, 0.845, 6.96, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
-    sb.furn(0.10, 0.09, 7.68, 0.72, 0.845, westEndZ, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
-    sb.furn(0.10, 0.09, 6.96, 0.72, 0.73, 7.68, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
-    sb.furn(0.64, 0.73, 6.96, 0.72, 0.845, 7.68, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
-    sb.furn(0.18, 0.73, 6.96, 0.64, 0.75, 7.68, { col: 0x9aa0a6, rough: 0.22, metal: 0.86, castShadow: false });
-    sb.furn(0.16, 0.74, 6.96, 0.185, 0.85, 7.68, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
-    sb.furn(0.625, 0.74, 6.96, 0.645, 0.85, 7.68, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
-    sb.furn(0.18, 0.74, 6.955, 0.64, 0.85, 6.975, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
-    sb.furn(0.18, 0.74, 7.665, 0.64, 0.85, 7.685, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
-    sb.cylinder(0.41, 0.75, 7.32, 0.758, 0.045, 0.045, 14, { col: 0x26282c, rough: 0.28, metal: 0.82, castShadow: false });
-    sb.furn(0.09, 0.845, 6.64, 0.73, 0.88, 6.96, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
-    sb.furn(0.09, 0.845, 7.68, 0.73, 0.88, westEndZ, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
-    sb.furn(0.09, 0.845, 6.96, 0.18, 0.88, 7.68, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
-    sb.furn(0.64, 0.845, 6.96, 0.73, 0.88, 7.68, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
-    addGooseneckFaucet(sb, 0.14, 7.32, 0.88, pal);
+    sb.furn(0.10, 0.09, 6.64, 0.72, 0.845, sinkZ0, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
+    sb.furn(0.10, 0.09, sinkZ1, 0.72, 0.845, westEndZ, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
+    sb.furn(0.10, 0.09, sinkZ0, 0.72, 0.73, sinkZ1, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
+    sb.furn(0.64, 0.73, sinkZ0, 0.72, 0.845, sinkZ1, { tex: 'cab_doors', topTex: null, col: pal.kitLower, rough: 0.46, uvScale: 1.15 });
+    sb.furn(0.18, 0.73, sinkZ0, 0.64, 0.75, sinkZ1, { col: 0x9aa0a6, rough: 0.22, metal: 0.86, castShadow: false });
+    sb.furn(0.16, 0.74, sinkZ0, 0.185, 0.85, sinkZ1, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
+    sb.furn(0.625, 0.74, sinkZ0, 0.645, 0.85, sinkZ1, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
+    sb.furn(0.18, 0.74, sinkZ0 - 0.005, 0.64, 0.85, sinkZ0 + 0.015, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
+    sb.furn(0.18, 0.74, sinkZ1 - 0.015, 0.64, 0.85, sinkZ1 + 0.005, { col: 0x898f96, rough: 0.22, metal: 0.86, castShadow: false });
+    sb.cylinder(0.41, 0.75, sinkMidZ, 0.758, 0.045, 0.045, 14, { col: 0x26282c, rough: 0.28, metal: 0.82, castShadow: false });
+    sb.furn(0.09, 0.845, 6.64, 0.73, 0.88, sinkZ0, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
+    sb.furn(0.09, 0.845, sinkZ1, 0.73, 0.88, westEndZ, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
+    sb.furn(0.09, 0.845, sinkZ0, 0.18, 0.88, sinkZ1, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
+    sb.furn(0.64, 0.845, sinkZ0, 0.73, 0.88, sinkZ1, { tex: 'quartz', topTex: 'quartz', col: pal.counter, rough: 0.14 });
+    addGooseneckFaucet(sb, 0.14, sinkMidZ, 0.88, pal);
     sb.contactAO(0.10, 6.64, 0.72, westEndZ, 0.10);
 
     if (state.wallHeightMode !== 'low') {
       const splashTop = state.wallHeightMode === 'full' ? 1.82 : Math.min(1.58, wallCap - 0.02);
       sb.furn(0.08, 0.88, 6.64, 0.115, splashTop, westEndZ, { tex: 'quartz', col: pal.counter, rough: 0.20, castShadow: false });
-      addAboveSinkDishRack(sb, 0.115, 6.96, 7.68, 1.30);
+      addAboveSinkDishRack(sb, 0.115, sinkZ0, sinkZ1, 1.30);
     }
     if (state.wallHeightMode === 'full') {
-      sb.furn(0.10, 1.58, 6.66, 0.44, 2.48, 6.94, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
-      sb.furn(0.10, 1.82, 6.94, 0.44, 2.48, 7.70, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
-      sb.furn(0.10, 1.58, 7.70, 0.44, 2.48, westEndZ - 0.02, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+      if (sinkZ0 - 6.66 > 0.06) {
+        sb.furn(0.10, 1.58, 6.66, 0.44, 2.48, sinkZ0 - 0.02, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+      }
+      sb.furn(0.10, 1.82, sinkZ0 - 0.02, 0.44, 2.48, sinkZ1 + 0.02, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
+      sb.furn(0.10, 1.58, sinkZ1 + 0.02, 0.44, 2.48, westEndZ - 0.02, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
       sb.meta.sinkUpperCabY0 = 1.82;
       if (state.interiorLights) {
-        sb.furn(0.36, 1.79, 6.96, 0.42, 1.82, 7.68, { col: 0xffe4a8, emis: 1.9, castShadow: false });
-        sb.furn(0.36, 1.55, 7.74, 0.42, 1.58, westEndZ - 0.06, { col: 0xffe4a8, emis: 1.9, castShadow: false });
+        sb.furn(0.36, 1.79, sinkZ0, 0.42, 1.82, sinkZ1, { col: 0xffe4a8, emis: 1.9, castShadow: false });
+        const ledEndZ = isGalley ? 8.26 : (westEndZ - 0.06);
+        sb.furn(0.36, 1.55, sinkZ1 + 0.04, 0.42, 1.58, ledEndZ, { col: 0xffe4a8, emis: 1.9, castShadow: false });
       }
     }
 
-    if (state.kitchenMode === 'galley') {
-      sb.cabinet(2.20, 6.64, 2.84, 8.38, 0.88, { col: pal.kitLower, topCol: pal.counter });
-      sb.furn(2.84, 0, 6.64, 2.91, Math.min(1.16, wallCap), 8.38, { tex: 'fluted', topTex: 'veneer', col: pal.wood, topCol: pal.wood, rough: 0.44, uvScale: 1.5 });
-      addInductionHob(sb, 2.28, 7.04, 2.74, 7.78, 0.88);
-      // 6cm wall-hinge swing clearance from South structural wall (Z=9.36) so right-hand fridge leaf opens cleanly!
-      addFreestandingFridge(sb, 0.10, 8.56, 0.82, 9.30, 'E', tallH);
+    if (isGalley) {
+      // Vented Parallel Galley: Induction Hob + Wall Cooker Hood & Service Yard Duct on solid West wall (96cm clear of sink!)
+      addInductionHob(sb, 0.20, 8.38, 0.64, 9.12, 0.88);
+      addCookerHood(sb, 0.11, 8.32, 0.54, 9.18, 'E', pal, { ventToYardZ: Z.SY_KIT + 0.01 });
+
+      // East Spine: West-facing Freestanding French-Door Fridge (North) + Dry Prep/Serving Counter (South) + Fluted Back!
+      addFreestandingFridge(sb, 2.12, 6.68, 2.84, 7.40, 'W', tallH);
+      sb.cabinet(2.20, 7.46, 2.84, 8.52, 0.88, { col: pal.kitLower, topCol: pal.counter });
+      // Fluted oak back screen hides fridge rear (full height) & dry counter clutter (1.16m) cleanly from Dining Room!
+      sb.furn(2.84, 0, 6.64, 2.91, Math.min(1.90, wallCap), 7.46, { tex: 'fluted', topTex: 'veneer', col: pal.wood, topCol: pal.wood, rough: 0.44, uvScale: 1.5 });
+      sb.furn(2.84, 0, 7.46, 2.91, Math.min(1.16, wallCap), 8.52, { tex: 'fluted', topTex: 'veneer', col: pal.wood, topCol: pal.wood, rough: 0.44, uvScale: 1.5 });
     } else {
       const isIsland = state.kitchenMode === 'island';
       const stoveEnd = isIsland ? 1.80 : 1.72;
       sb.cabinet(0.72, 8.76, stoveEnd, 9.36, 0.88, { col: pal.kitLower, topCol: pal.counter });
-      addInductionHob(sb, 0.88, 8.84, stoveEnd - 0.14, 9.28, 0.88);
+      const hobX0 = 0.88;
+      const hobX1 = stoveEnd - 0.14;
+      addInductionHob(sb, hobX0, 8.84, hobX1, 9.28, 0.88);
       if (state.wallHeightMode !== 'low') {
         sb.furn(0.72, 0.88, 9.34, stoveEnd, Math.min(1.56, wallCap - 0.04), 9.38, { tex: 'quartz', col: pal.counter, rough: 0.20, castShadow: false });
       }
       if (state.wallHeightMode === 'full') {
         sb.furn(0.44, 1.58, 8.96, stoveEnd, 2.48, 9.36, { tex: 'veneer', topTex: null, col: pal.wood, rough: 0.44 });
-        if (state.interiorLights) {
-          sb.furn(0.50, 1.55, 9.04, stoveEnd - 0.04, 1.58, 9.10, { col: 0xffe4a8, emis: 1.9, castShadow: false });
-        }
       }
+      addCookerHood(sb, hobX0 - 0.04, 8.92, hobX1 + 0.04, 9.35, 'N', pal);
+
       // Keep freestanding fridge 100% inside X.KIT_E (2.55) in Glass/Open modes & clear of Peninsula (2.78) in Island mode!
       const frX0 = isIsland ? 1.88 : 1.78;
       const frX1 = isIsland ? 2.64 : 2.46;
@@ -598,19 +613,22 @@ export function buildBTOUnit(textures, state) {
         length: (bx1 - bx0) - 0.18, mode: 'wallLedges', levels: [1.24, 1.48],
       }, pal);
     } else if (state.brewMode === 'peninsula') {
-      addWaterPurifier(sb, 0.30, 7.88, 0.88, 'E');
-      if (state.kitchenMode === 'island') {
-        addPourOverSet(sb, 3.04, 7.86, 0.90, 'E', pal);
-        addMatchaSet(sb, 3.04, 8.46, 0.90, 'E', pal);
-        addBeanBagRack(sb, { cx: 3.02, cz: 9.04, yBase: 0.90, faceDir: 'E', mode: 'tableRack' }, pal);
-      } else if (state.kitchenMode === 'galley') {
-        addPourOverSet(sb, 0.42, 8.26, 0.88, 'E', pal);
-        addMatchaSet(sb, 2.52, 8.08, 0.88, 'W', pal);
-        addBeanBagRack(sb, { cx: 0.115, cz: 8.12, faceDir: 'E', length: 0.72, mode: 'wallLedges', levels: [1.25, 1.48] }, pal);
+      if (state.kitchenMode === 'galley') {
+        addWaterPurifier(sb, 0.30, 7.72, 0.88, 'E');
+        addPourOverSet(sb, 2.52, 7.78, 0.88, 'W', pal);
+        addMatchaSet(sb, 2.52, 8.26, 0.88, 'W', pal);
+        addBeanBagRack(sb, { cx: 0.115, cz: 7.90, faceDir: 'E', length: 0.68, mode: 'wallLedges', levels: [1.25, 1.48] }, pal);
       } else {
-        addPourOverSet(sb, 0.42, 8.38, 0.88, 'E', pal);
-        addMatchaSet(sb, 0.42, 8.94, 0.88, 'E', pal);
-        addBeanBagRack(sb, { cx: 0.115, cz: 8.66, faceDir: 'E', length: 1.02, mode: 'wallLedges', levels: [1.25, 1.48] }, pal);
+        addWaterPurifier(sb, 0.30, 7.88, 0.88, 'E');
+        if (state.kitchenMode === 'island') {
+          addPourOverSet(sb, 3.04, 7.86, 0.90, 'E', pal);
+          addMatchaSet(sb, 3.04, 8.46, 0.90, 'E', pal);
+          addBeanBagRack(sb, { cx: 3.02, cz: 9.04, yBase: 0.90, faceDir: 'E', mode: 'tableRack' }, pal);
+        } else {
+          addPourOverSet(sb, 0.42, 8.38, 0.88, 'E', pal);
+          addMatchaSet(sb, 0.42, 8.94, 0.88, 'E', pal);
+          addBeanBagRack(sb, { cx: 0.115, cz: 8.66, faceDir: 'E', length: 1.02, mode: 'wallLedges', levels: [1.25, 1.48] }, pal);
+        }
       }
     } else {
       addWaterPurifier(sb, 0.30, 7.88, 0.88, 'E');

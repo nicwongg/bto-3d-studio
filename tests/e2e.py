@@ -129,13 +129,13 @@ def run_e2e():
         moved = math.hypot(v1["x"] - v0["x"], v1["z"] - v0["z"])
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_4_robovac_cruising.png"))
 
-        page.evaluate("window.__setView('kitchen', 'cut', 'japandi', 'galley', 'drybar', { sunVal: 22 })")
+        page.evaluate("window.__setView('kitchen', 'full', 'japandi', 'galley', 'drybar', { sunVal: 22 })")
         page.evaluate("window.__studio.trigger('door_fridge')")
         page.evaluate("window.__studio.trigger('door_washer')")
         page.evaluate("window.__studio.trigger('door_dryer')")
         page.wait_for_function("window.__studio.getItemState('door_fridge').progress > 0.75 && window.__studio.getItemState('door_washer').progress > 0.75", timeout=15000)
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_5_galley_fridge_open.png"))
-        print(f"E2E [6/9] Tier 3 Robo-Vac Cruise ({moved:.2f}m) + Parallel Galley Fridge/Washer Open PASSED")
+        print(f"E2E [6/9] Tier 3 Robo-Vac Cruise ({moved:.2f}m) + Vented Parallel Galley Hood & Open Fridge PASSED")
 
         # 7. Kitchen Sink Tap / Upright Dish Rack Clearance + Bi-Fold Bathroom Doors Closed & Open!
         page.evaluate("window.__setView('kitchen', 'full', 'japandi', 'island', 'drybar', { sunVal: 20 })")
@@ -154,8 +154,9 @@ def run_e2e():
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_12_baths_bifold_open.png"))
         print("E2E [7/9] Kitchen Sink/Dish-Rack Clearance + Bi-Fold Bathroom Doors Animation PASSED")
 
-        # 8. Expandable Dining Table Styles, Orientations & Direct 3D Click-to-Expand!
-        page.evaluate("window.__setView('dining', 'full', 'japandi', 'island', 'drybar', { diningStyle: 'timber', diningOrient: 'ew', diningExpanded: false, sunVal: 20 })")
+        # 8. Expandable Dining Table Styles, 2-Option Orientations (EW/NS), Center/Wall Placement & 3D Click-to-Expand!
+        assert page.locator("[data-opt='diningOrient']").count() == 2, "Expected exactly 2 Dining Orientation buttons!"
+        page.evaluate("window.__setView('dining', 'full', 'japandi', 'island', 'drybar', { diningStyle: 'timber', diningOrient: 'ew', diningPlace: 'center', diningExpanded: false, sunVal: 20 })")
         page.wait_for_timeout(400)
         assert page.evaluate("window.__studio.getState().diningExpanded") is False
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_14_dining_oak_ew_compact.png"))
@@ -167,16 +168,16 @@ def run_e2e():
         assert "seat_dining_e1" in page.evaluate("window.__studio.getInteractiveIds()")
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_15_dining_oak_ew_expanded.png"))
 
-        # Round <-> Oval expanded North-South in Parallel Galley!
-        page.evaluate("window.__setView('dining', 'full', 'japandi', 'galley', 'drybar', { diningStyle: 'round', diningOrient: 'ns', diningExpanded: true, sunVal: 20 })")
+        # Round <-> Oval expanded North-South in Vented Parallel Galley!
+        page.evaluate("window.__setView('dining', 'full', 'japandi', 'galley', 'drybar', { diningStyle: 'round', diningOrient: 'ns', diningPlace: 'center', diningExpanded: true, sunVal: 20 })")
         page.wait_for_timeout(400)
         page.screenshot(path=os.path.join(OUT_DIR, "e2e_16_dining_round_ns_expanded.png"))
 
-        # Sintered Stone Wall-Hugging compact against corridor wall (maximizing walkway!)
-        page.evaluate("window.__setView('dining', 'full', 'japandi', 'island', 'drybar', { diningStyle: 'stone', diningOrient: 'wall', diningExpanded: false, sunVal: 20 })")
+        # Sintered Stone East-West Against Study Wall (short-end flush against Study wall!)
+        page.evaluate("window.__setView('dining', 'full', 'japandi', 'galley', 'drybar', { diningStyle: 'stone', diningOrient: 'ew', diningPlace: 'wall', diningExpanded: false, sunVal: 20 })")
         page.wait_for_timeout(400)
-        page.screenshot(path=os.path.join(OUT_DIR, "e2e_17_dining_stone_wall_compact.png"))
-        print("E2E [8/9] Expandable Dining Table (Oak/Round/Stone x EW/NS/Wall + 3D Click Expand) PASSED")
+        page.screenshot(path=os.path.join(OUT_DIR, "e2e_17_dining_stone_wall_ew.png"))
+        print("E2E [8/9] Expandable Dining Table (Oak/Round/Stone x EW/NS x Center/Wall + 3D Click Expand) PASSED")
 
         # 9. First-Person Walk Mode WASD Movement + Escape Exit!
         page.click("#walk-toggle-btn")
